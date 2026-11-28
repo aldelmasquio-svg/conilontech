@@ -127,6 +127,19 @@ table { border-collapse: collapse; width: 100%; font-size: 14px }
 th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums }
 .tscroll { overflow-x: auto }
 
+
+/* Quiz */
+.quiz-card { display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap; background: var(--navy); color: #eef2f8; border-radius: var(--r); padding: 14px 16px; margin-bottom: 14px }
+.quiz-card b { font-family: var(--font-display); font-size: 20px; letter-spacing: .02em }
+.quiz-card .meta { color: #b9c4d6 }
+.rodadas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px }
+.rodada { text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: var(--r); padding: 12px }
+.rodada.on { border-color: var(--brass); box-shadow: inset 0 0 0 1px var(--brass) }
+.rodada b { display: block; font-family: var(--font-display); font-size: 18px }
+.qbar { height: 6px; background: var(--bg); border-radius: 99px; overflow: hidden; border: 1px solid var(--line) }
+.qbar span { display: block; height: 100%; background: var(--brass) }
+.qtipo { font-size: 11.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--brass); font-weight: 700 }
+@media (max-width: 480px) { .rodadas { gap: 6px } .rodada { padding: 8px } .rodada b { font-size: 15px } .rodada .label { font-size: 10px; letter-spacing: .04em } .rodada .meta { font-size: 11.5px } }
 /* Cronômetro */
 .timer { position: fixed; left: 0; right: 0; bottom: 0; background: var(--navy); color: #eef2f8; z-index: 20; padding-bottom: env(safe-area-inset-bottom, 0px); box-shadow: 0 -4px 18px rgba(0,0,0,.18) }
 .timer .wrap { display: flex; gap: 10px; align-items: center; padding-block: 10px; flex-wrap: wrap }
@@ -141,7 +154,7 @@ th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line
 @media (max-width: 560px) {
   .timer .wrap { gap: 8px; padding-block: 8px }
   .timer .clock { font-size: 20px; min-width: 92px }
-  .timer select { flex: 1; min-width: 0; padding: 6px 8px }
+  .timer select { flex: 1; min-width: 120px; padding: 6px 8px }
   .timer .btn { padding: 6px 10px; font-size: 13px }
   .timer .lbl { display: none }
   body { padding-bottom: 120px }
@@ -160,7 +173,7 @@ th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line
       <span class="edital" title="Concurso autorizado em out/2026; edital ainda não publicado">Base: Edital 04/2024 (FGV)</span>
     </div>
     <nav class="tabs" id="tabs" aria-label="Seções">
-      <a href="#hoje">Hoje</a><a href="#cronograma">Cronograma</a><a href="#materias">Matérias</a><a href="#questoes">Questões</a><a href="#flashcards">Flashcards</a><a href="#simulados">Simulados</a><a href="#leiseca">Lei seca</a><a href="#desempenho">Desempenho</a>
+      <a href="#hoje">Hoje</a><a href="#cronograma">Cronograma</a><a href="#materias">Matérias</a><a href="#quiz">Quiz</a><a href="#questoes">Questões</a><a href="#flashcards">Flashcards</a><a href="#simulados">Simulados</a><a href="#leiseca">Lei seca</a><a href="#desempenho">Desempenho</a>
     </nav>
   </div>
 </header>
@@ -192,7 +205,7 @@ const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 
 // ---------- estado ----------
 const LS = 'pcmg-estado-v1';
-function novo() { return { v: 1, ts: 0, inicio: '2026-11-30', sess: [], resp: {}, cards: {}, sims: [], links: {}, feitos: {}, timer: null }; }
+function novo() { return { v: 1, ts: 0, inicio: '2026-11-30', sess: [], resp: {}, cards: {}, sims: [], links: {}, feitos: {}, timer: null, quiz: {} }; }
 let S = novo();
 try { const raw = localStorage.getItem(LS); if (raw) S = Object.assign(novo(), JSON.parse(raw)); } catch (e) {}
 let db = null, docRef = null, syncMsg = 'Progresso salvo neste aparelho';
@@ -273,7 +286,7 @@ function tempoHoje() { const h = HOJE(); return Object.values(tempoPor(s => s.d 
 function cardsDevidos(m) { const h = HOJE(); return D.flash.filter(f => (!m || f.m === m) && (!S.cards[f.id] || S.cards[f.id].due <= h)); }
 
 // ---------- roteamento ----------
-const VIEWS = { hoje: vHoje, cronograma: vCrono, materias: vMaterias, questoes: vQuestoes, flashcards: vFlash, simulados: vSim, leiseca: vLei, desempenho: vDes };
+const VIEWS = { hoje: vHoje, cronograma: vCrono, materias: vMaterias, questoes: vQuestoes, quiz: vQuiz, flashcards: vFlash, simulados: vSim, leiseca: vLei, desempenho: vDes };
 let UI = { mat: 'port', qMat: '', qOrig: '', qErr: false, qIdx: 0, qLista: null, fMat: '', fVerso: false, fIdx: 0, sim: null, semanas: 6 };
 function rota() { const h = (location.hash || '#hoje').slice(1); return VIEWS[h] ? h : 'hoje'; }
 function render() {
@@ -305,6 +318,7 @@ function vHoje() {
     corpo = `<div class="grid2">${dia.par.map((m, i) => mcard(m, dia.temas[i], h)).join('')}</div>`;
   }
   return `<div class="today-head"><div><h2>Hoje · ${DIAS[parse(h).getDay()]} ${br(h)}</h2><p class="sub" style="margin:0">${dia.tipo === 'antes' ? 'Plano ainda não iniciado' : 'Dia ' + nDia + ' do plano'} · <span id="sync" class="sync">${esc(syncMsg)}</span></p></div></div>
+  ${quizCard()}
   <div class="kpis">
     <div class="kpi"><b id="kTempo">${hm(tempoHoje())}</b><span>estudado hoje</span></div>
     <div class="kpi"><b>${resps.length ? Math.round(ac / resps.length * 100) + '%' : '—'}</b><span>${resps.length} questões hoje</span></div>
@@ -493,6 +507,86 @@ function vDes() {
 }
 AFTER.desempenho = () => { const i = $('#dIni'); i.onchange = () => { if (i.value) { S.inicio = i.value; salvar(); toast('Início alterado'); } }; };
 
+
+// ---------- QUIZ DO DIA ----------
+// 3 rodadas de 6 itens por dia, só com matérias já estudadas no cronograma (até hoje).
+// Formatos: pergunta→resposta (múltipla escolha), resposta→pergunta (inversa), verdadeiro/falso
+// com resposta possivelmente trocada, e certo/errado estilo Cebraspe. Sorteio fixo por dia.
+const RODADAS = [['Manhã', 'até 12h'], ['Tarde', '12h às 18h'], ['Noite', 'depois das 18h']];
+const QN = 6;
+function rng(seed) { let a = 0; for (const c of seed) a = (a * 31 + c.charCodeAt(0)) | 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function rshuffle(a, r) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function materiasEstudadas() {
+  const h = HOJE(); const i = Math.round((parse(h) - parse(S.inicio)) / 864e5);
+  const set = new Set();
+  if (i >= 0) plano(i + 1).forEach(d => { if (d.tipo === 'est') d.par.forEach(m => set.add(m)); });
+  Object.values(S.feitos || {}).forEach(f => Object.keys(f).forEach(m => f[m] && set.add(m)));
+  return set.size ? [...set] : D.materias.map(m => m.id);
+}
+function montarQuiz(data, r) {
+  const rand = rng(data + '#' + r);
+  const mats = materiasEstudadas();
+  // matérias com pior acerto pesam mais
+  const peso = m => { let t = 0, o = 0; Object.entries(S.resp).forEach(([id, x]) => { const q = D.questoes.find(y => y.id === id); if (q && q.m === m) { t++; if (x.ok) o++; } }); return t ? 1 + (1 - o / t) * 2 : 1.5; };
+  const cards = D.flash.filter(f => mats.includes(f.m));
+  const ces = D.questoes.filter(q => q.ce && mats.includes(q.m));
+  const pool = [];
+  cards.forEach(f => { const w = peso(f.m) + (S.cards[f.id] && S.cards[f.id].b <= 1 ? 1.5 : 0); ['mc', 'rev', 'vf'].forEach(t => pool.push({ t, f, w: w * rand() })); });
+  ces.forEach(q => pool.push({ t: 'ce', q, w: peso(q.m) * rand() * 1.2 }));
+  pool.sort((a, b) => b.w - a.w);
+  const usados = new Set(), itens = [];
+  for (const p of pool) { const k = p.f ? p.f.id : p.q.id; if (usados.has(k)) continue; usados.add(k); itens.push(p); if (itens.length === QN) break; }
+  return itens.map(p => {
+    if (p.t === 'ce') return { t: 'ce', m: p.q.m, e: p.q.e, a: ['Certo', 'Errado'], c: p.q.c, x: p.q.x };
+    const f = p.f; const outros = rshuffle(D.flash.filter(g => g.id !== f.id && (g.m === f.m)), rand);
+    const extra = rshuffle(D.flash.filter(g => g.id !== f.id && g.m !== f.m), rand);
+    const dist = outros.concat(extra).slice(0, 3);
+    if (p.t === 'vf') {
+      const troca = rand() < 0.5 && dist.length; const resp = troca ? dist[0].v : f.v;
+      return { t: 'vf', m: f.m, e: f.f + '\n\n→ ' + resp, a: ['Verdadeiro', 'Falso'], c: troca ? 1 : 0, x: 'Resposta correta: ' + f.v, fid: f.id };
+    }
+    if (p.t === 'rev') {
+      const ops = rshuffle([f].concat(dist), rand);
+      return { t: 'rev', m: f.m, e: f.v, a: ops.map(o => o.f), c: ops.indexOf(f), x: f.f + ' → ' + f.v, fid: f.id };
+    }
+    const ops = rshuffle([f].concat(dist), rand);
+    return { t: 'mc', m: f.m, e: f.f, a: ops.map(o => o.v), c: ops.indexOf(f), x: f.v, fid: f.id };
+  });
+}
+const TIPO = { mc: 'Qual é a resposta?', rev: 'Qual é a pergunta para esta resposta?', vf: 'Verdadeiro ou falso: a resposta está certa?', ce: 'Certo ou errado (estilo Cebraspe)' };
+function quizDia(d) { S.quiz = S.quiz || {}; return S.quiz[d] || { r: [[], [], []] }; }
+function rodadaAtual() { const hr = new Date().getHours(); return hr < 12 ? 0 : hr < 18 ? 1 : 2; }
+function quizCard() {
+  const q = quizDia(HOJE()); const feitas = q.r.filter(x => x.length >= QN).length;
+  const ok = q.r.flat().filter(Boolean).length, tot = q.r.flat().length;
+  return `<div class="quiz-card"><div><b>Quiz do dia · ${feitas}/3 rodadas</b><div class="meta">${tot ? ok + ' de ' + tot + ' certas hoje · ' : ''}6 perguntas rápidas por rodada, do que você já estudou</div></div><a class="btn pri" href="#quiz">${feitas === 3 ? 'Ver resultado' : 'Responder agora'}</a></div>`;
+}
+let QZ = null; // { r, itens, i, resp }
+function vQuiz() {
+  const d = HOJE(); const q = quizDia(d); const atual = rodadaAtual();
+  const mats = materiasEstudadas();
+  const cards = RODADAS.map(([n, hr], i) => { const res = q.r[i]; const feito = res.length >= QN; return `<button class="rodada ${QZ && QZ.r === i ? 'on' : ''}" data-act="qzgo" data-r="${i}"><span class="label">${hr}${i === atual ? ' · agora' : ''}</span><b>${n}</b><span class="meta">${feito ? res.filter(Boolean).length + '/' + QN + ' certas' : res.length ? 'em andamento' : 'não feita'}</span></button>`; }).join('');
+  let corpo = '';
+  if (QZ) {
+    const it = QZ.itens[QZ.i]; const r = QZ.resp;
+    if (!it) {
+      const ok = q.r[QZ.r].filter(Boolean).length;
+      corpo = `<div class="panel" style="text-align:center"><h3>Rodada concluída: ${ok}/${QN}</h3><p class="sub">${ok === QN ? 'Gabaritou. ' : ok >= 4 ? 'Bom resultado. ' : 'Revise os resumos das matérias que apareceram. '}Os cartões que você errou voltam para a fila de flashcards de hoje.</p><div class="row" style="justify-content:center">${QZ.r < 2 && q.r[QZ.r + 1].length < QN ? `<button class="btn pri" data-act="qzgo" data-r="${QZ.r + 1}">Próxima rodada</button>` : ''}<a class="btn" href="#hoje">Voltar para hoje</a></div></div>`;
+    } else {
+      const lts = it.t === 'ce' ? 'CE' : it.t === 'vf' ? 'VF' : LETRAS;
+      corpo = `<div class="panel q"><div class="row" style="justify-content:space-between"><span class="qtipo">${TIPO[it.t]}</span><span class="meta">${QZ.i + 1}/${QN}</span></div>
+      <div class="qbar"><span style="width:${QZ.i / QN * 100}%"></span></div>
+      <div>${chip(it.m)}</div><div class="enun">${esc(it.e)}</div>
+      <div class="alts">${it.a.map((t, i) => { let c = ''; if (r != null) { if (i === it.c) c = 'certa'; else if (i === r) c = 'errada'; } return `<button class="alt ${c}" data-act="qzresp" data-i="${i}" ${r != null ? 'disabled' : ''}><span class="lt">${lts[i]}</span><span>${esc(t)}</span></button>`; }).join('')}</div>
+      ${r != null ? `<div class="exp ${r === it.c ? '' : 'err'}"><b>${r === it.c ? 'Isso!' : 'Não foi dessa vez.'}</b> ${esc(it.x)}</div><div class="row" style="justify-content:flex-end"><button class="btn pri" data-act="qznext">${QZ.i + 1 < QN ? 'Próxima →' : 'Ver resultado'}</button></div>` : ''}</div>`;
+    }
+  } else {
+    const prox = q.r.findIndex(x => x.length < QN);
+    corpo = prox < 0 ? `<div class="panel empty">Você fez as 3 rodadas de hoje (${q.r.flat().filter(Boolean).length}/${QN * 3}). Amanhã tem quiz novo.</div>` : `<div class="panel"><p style="margin:0 0 10px">Rodadas curtas de ${QN} perguntas. O ideal é fazer uma de manhã, uma à tarde e uma à noite: espaçar a lembrança fixa mais do que estudar tudo de uma vez.</p><button class="btn pri" data-act="qzgo" data-r="${q.r[atual].length < QN ? atual : prox}">Começar rodada da ${RODADAS[q.r[atual].length < QN ? atual : prox][0].toLowerCase()}</button></div>`;
+  }
+  return `<h2>Quiz do dia</h2><p class="sub">Só do que você já estudou: ${mats.map(m => esc(M[m].curto)).join(', ')}. As perguntas mudam de formato (resposta direta, inversa, verdadeiro/falso, certo/errado) e as matérias com pior acerto aparecem mais.</p><div class="rodadas">${cards}</div>${corpo}`;
+}
+
 // ---------- ações ----------
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
@@ -502,6 +596,9 @@ document.addEventListener('click', e => {
   else if (a === 'vermat') { UI.mat = m; }
   else if (a === 'vqs') { UI.qMat = m; UI.qErr = false; UI.qLista = null; UI.resposta = null; }
   else if (a === 'erradas') { UI.qMat = ''; UI.qErr = true; UI.qLista = null; UI.resposta = null; location.hash = '#questoes'; }
+  else if (a === 'qzgo') { const r = +el.dataset.r; const d = HOJE(); const q = quizDia(d); if (q.r[r].length >= QN) { QZ = null; render(); return; } const itens = montarQuiz(d, r); QZ = { r, itens, i: q.r[r].length, resp: null }; location.hash = '#quiz'; render(); }
+  else if (a === 'qzresp') { const it = QZ.itens[QZ.i]; const i = +el.dataset.i; QZ.resp = i; const d = HOJE(); const q = quizDia(d); q.r[QZ.r].push(i === it.c); S.quiz[d] = q; if (i !== it.c && it.fid) { S.cards[it.fid] = { b: 1, due: d, t: Date.now() }; } salvar(); render(); }
+  else if (a === 'qznext') { QZ.i++; QZ.resp = null; render(); }
   else if (a === 'maissem') { UI.semanas += 4; render(); }
   else if (a === 'addlink') { const n = $('#lN').value.trim(), u = safeUrl($('#lU').value.trim()); if (!n || !u) { toast('Informe o nome e um link https://'); return; } (S.links[UI.mat] = S.links[UI.mat] || []).unshift({ n, u }); salvar(); render(); toast('Link adicionado'); }
   else if (a === 'rmlink') { S.links[UI.mat].splice(+el.dataset.i, 1); salvar(); render(); }
