@@ -259,4 +259,6 @@
     ['lo', 'Revisão do PAD (Lei 5.406)', 'A qualquer tempo; não agrava; injustiça só não basta; morto → cônjuge, ascendente, descendente ou irmão; membro da comissão do PAD impedido.'],
     ['lo', 'Por que a Lei 5.406/1969 ainda vale?', 'LC 129, art. 116, parágrafo único: arts. 142 a 205 seguem até o Estatuto Disciplinar próprio.']
   ].forEach((f, i) => D.flash.push({ id: 'flo' + i, m: f[0], f: f[1], v: f[2] }));
+  // Até sair o edital: 1 matéria por dia, começando por Criminologia (ciclo de 14 dias de estudo)
+  D.ciclo1 = ['crim', 'port', 'penal', 'info', 'pp', 'lo', 'const', 'rlm', 'adm', 'leg', 'port', 'ml', 'dh', 'info'];
 })();
