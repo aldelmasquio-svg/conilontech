@@ -1,51 +1,51 @@
 <title>Investigador PCMG</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@500&display=swap">
 <style>
 /* Layout: painel de estudo — cabeçalho com status do edital, abas, conteúdo em coluna única (máx. 860px), cronômetro fixo no rodapé. */
 :root {
-  --bg: #f3f5f9; --surface: #ffffff; --ink: #142033; --muted: #5b6678; --line: #d9dfe8;
-  --navy: #172a4a; --brass: #a8741a; --brass-soft: #f6ead2;
-  --ok: #1f7a46; --ok-soft: #e1f2e8; --bad: #c4231f; --bad-soft: #fde8e7;
-  --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
-  --font-body: 'IBM Plex Sans', system-ui, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
-  --r: 10px;
+  --bg: #f6f6f6; --surface: #ffffff; --ink: #0a0a0a; --muted: #6b6b6b; --line: #e3e3e3;
+  --navy: #0a0a0a; --brass: #0a0a0a; --brass-soft: #efefef; --on-ink: #ffffff;
+  --ok: #15803d; --ok-soft: #e8f5ec; --bad: #c0261f; --bad-soft: #fbeaea;
+  --font-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --r: 14px;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #0e1522; --surface: #162033; --ink: #e7ecf4; --muted: #9aa6ba; --line: #2a3750;
-  --navy: #0a1221; --brass: #e0a94a; --brass-soft: #3a2e17;
-  --ok: #5fcf8e; --ok-soft: #173326; --bad: #ff6b63; --bad-soft: #3d1a1a; color-scheme: dark } }
+  --bg: #0a0a0a; --surface: #151515; --ink: #f2f2f2; --muted: #9a9a9a; --line: #2a2a2a;
+  --navy: #000000; --brass: #f2f2f2; --brass-soft: #1f1f1f; --on-ink: #0a0a0a;
+  --ok: #4ade80; --ok-soft: #12261a; --bad: #f87171; --bad-soft: #2a1414; color-scheme: dark } }
 :root[data-theme="dark"] {
-  --bg: #0e1522; --surface: #162033; --ink: #e7ecf4; --muted: #9aa6ba; --line: #2a3750;
-  --navy: #0a1221; --brass: #e0a94a; --brass-soft: #3a2e17;
-  --ok: #5fcf8e; --ok-soft: #173326; --bad: #ff6b63; --bad-soft: #3d1a1a; color-scheme: dark }
+  --bg: #0a0a0a; --surface: #151515; --ink: #f2f2f2; --muted: #9a9a9a; --line: #2a2a2a;
+  --navy: #000000; --brass: #f2f2f2; --brass-soft: #1f1f1f; --on-ink: #0a0a0a;
+  --ok: #4ade80; --ok-soft: #12261a; --bad: #f87171; --bad-soft: #2a1414; color-scheme: dark }
 * { box-sizing: border-box }
 body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5; padding-bottom: 96px }
-body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--navy) }
-a { color: var(--brass) }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface) }
+a { color: var(--ink); text-underline-offset: 3px }
 button, select, input, textarea { font: inherit; color: inherit }
 button { cursor: pointer }
 :focus-visible { outline: 2px solid var(--brass); outline-offset: 2px }
 .wrap { max-width: 860px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)) }
 
-header.top { background: var(--navy); color: #eef2f8; margin-top: calc(-1 * env(safe-area-inset-top, 0px)); padding-top: env(safe-area-inset-top, 0px) }
+header.top { background: var(--surface); color: var(--ink); border-bottom: 1px solid var(--line); margin-top: calc(-1 * env(safe-area-inset-top, 0px)); padding-top: env(safe-area-inset-top, 0px) }
 header.top .wrap { padding-block: 18px 0 }
 .brand { display: flex; align-items: center; gap: 12px; flex-wrap: wrap }
 .badge { width: 42px; height: 42px; flex: none }
-.brand h1 { font-family: var(--font-display); font-weight: 700; font-size: 28px; letter-spacing: .02em; margin: 0; line-height: 1; text-transform: uppercase }
-.brand small { display: block; font-family: var(--font-body); font-size: 12.5px; text-transform: none; letter-spacing: 0; color: #b9c4d6; font-weight: 400; margin-top: 4px }
-.edital { margin-left: auto; font-size: 12px; border: 1px solid #c9a35e; color: #f0d9ad; border-radius: 999px; padding: 4px 10px }
+.brand h1 { font-family: var(--font-display); font-weight: 700; font-size: 24px; letter-spacing: -.02em; margin: 0; line-height: 1.1 }
+.brand small { display: block; font-family: var(--font-body); font-size: 12.5px; text-transform: none; letter-spacing: 0; color: var(--muted); font-weight: 400; margin-top: 4px }
+.edital { margin-left: auto; font-size: 12px; border: 1px solid var(--line); color: var(--muted); border-radius: 999px; padding: 4px 10px }
 nav.tabs { display: flex; gap: 2px; overflow-x: auto; margin-top: 14px; scrollbar-width: none }
 nav.tabs::-webkit-scrollbar { display: none }
 @media (min-width: 760px) { nav.tabs { flex-wrap: wrap; overflow: visible } }
-nav.tabs a { color: #b9c4d6; text-decoration: none; padding: 10px 12px; font-family: var(--font-display); font-weight: 600; font-size: 16px; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; border-bottom: 3px solid transparent }
-nav.tabs a[aria-current="page"] { color: #fff; border-bottom-color: var(--brass) }
+nav.tabs a { color: var(--muted); text-decoration: none; padding: 12px 12px; font-weight: 500; font-size: 14.5px; white-space: nowrap; border-bottom: 2px solid transparent }
+nav.tabs a[aria-current="page"] { color: var(--ink); font-weight: 600; border-bottom-color: var(--ink) }
 
 main { padding-block: 20px }
-h2 { font-family: var(--font-display); font-weight: 700; font-size: 26px; text-transform: uppercase; letter-spacing: .02em; margin: 0 0 4px; text-wrap: balance }
-h3 { font-family: var(--font-display); font-weight: 600; font-size: 20px; letter-spacing: .02em; margin: 0 0 8px; text-wrap: balance }
+h2 { font-family: var(--font-display); font-weight: 700; font-size: 28px; letter-spacing: -.02em; margin: 0 0 4px; text-wrap: balance }
+h3 { font-family: var(--font-display); font-weight: 600; font-size: 19px; letter-spacing: -.01em; margin: 0 0 8px; text-wrap: balance }
 .sub { color: var(--muted); margin: 0 0 16px; font-size: 14px }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px }
 .stack { display: grid; gap: 14px }
@@ -53,10 +53,10 @@ h3 { font-family: var(--font-display); font-weight: 600; font-size: 20px; letter
 .grid2 { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)) }
 .grid2 > * { min-width: 0 }
 .label { font-size: 11.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600 }
-.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 8px 12px; font-weight: 500; font-size: 14px; text-decoration: none; color: var(--ink); display: inline-flex; align-items: center; gap: 6px }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 8px 12px; font-weight: 500; font-size: 14px; text-decoration: none; color: var(--ink); display: inline-flex; align-items: center; gap: 6px }
 .btn:hover { border-color: var(--brass) }
-.btn.pri { background: var(--brass); border-color: var(--brass); color: #fff }
-.btn.pri:hover { filter: brightness(1.08) }
+.btn.pri { background: var(--ink); border-color: var(--ink); color: var(--on-ink) }
+.btn.pri:hover { opacity: .85 }
 .btn.sm { padding: 5px 9px; font-size: 13px }
 .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line) }
 .dot { width: 9px; height: 9px; border-radius: 50%; flex: none }
@@ -78,22 +78,22 @@ select, input[type=date], input[type=text], input[type=url], textarea { border: 
 
 /* Cronograma */
 .week { margin-bottom: 14px }
-.week h3 { font-size: 16px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em }
+.week h3 { font-size: 15px; color: var(--muted); font-weight: 600 }
 .day { display: grid; grid-template-columns: 92px 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; border-bottom: 1px solid var(--line); font-size: 14px }
 .day:last-child { border-bottom: 0 }
 .day.hoje { background: var(--brass-soft); border-radius: 8px }
 .day .dt { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px }
 .day .dt b { color: var(--ink); display: block; font-weight: 600 }
 .day .chips { display: flex; gap: 6px; flex-wrap: wrap; min-width: 0 }
-.tag-sim { background: var(--navy); color: #fff; border-color: var(--navy) }
+.tag-sim { background: var(--ink); color: var(--on-ink); border-color: var(--ink) }
 .tag-rev { background: var(--ok-soft); color: var(--ok); border-color: transparent }
 .check { color: var(--ok); font-weight: 700 }
 
 /* Questões */
 .q { display: grid; gap: 12px }
 .q .enun { font-size: 16px; line-height: 1.55; white-space: pre-line }
-.tag-fgv { background: var(--navy); color: #fff; border-color: var(--navy) }
-.tag-ce { background: var(--brass-soft); color: var(--brass); border-color: var(--brass) }
+.tag-fgv { background: var(--ink); color: var(--on-ink); border-color: var(--ink) }
+.tag-ce { background: var(--surface); color: var(--ink); border-color: var(--ink) }
 .alts { display: grid; gap: 8px }
 .alt { text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 10px 12px; display: grid; grid-template-columns: 26px 1fr; gap: 8px; align-items: start }
 .alt .lt { font-family: var(--font-display); font-weight: 700; font-size: 17px; color: var(--muted) }
@@ -128,28 +128,36 @@ th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line
 .tscroll { overflow-x: auto }
 
 
+/* Monocromático: cores de matéria viram neutras */
+.dot { background: var(--ink) !important }
+.mcard { border-top: 1px solid var(--line) !important }
+.bar .fl { background: var(--ink) }
+.special { background: var(--surface); border-color: var(--ink) }
+.day.hoje { background: var(--brass-soft); outline: 1px solid var(--ink) }
+
 /* Quiz */
-.quiz-card { display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap; background: var(--navy); color: #eef2f8; border-radius: var(--r); padding: 14px 16px; margin-bottom: 14px }
-.quiz-card b { font-family: var(--font-display); font-size: 20px; letter-spacing: .02em }
-.quiz-card .meta { color: #b9c4d6 }
+.quiz-card { display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap; background: var(--ink); color: var(--on-ink); border-radius: var(--r); padding: 14px 16px; margin-bottom: 14px }
+.quiz-card b { font-family: var(--font-display); font-size: 20px; letter-spacing: -.01em }
+.quiz-card .meta { color: var(--on-ink); opacity: .7 }
+.quiz-card .btn.pri { background: var(--on-ink); color: var(--ink); border-color: var(--on-ink) }
 .rodadas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px }
 .rodada { text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: var(--r); padding: 12px }
 .rodada.on { border-color: var(--brass); box-shadow: inset 0 0 0 1px var(--brass) }
 .rodada b { display: block; font-family: var(--font-display); font-size: 18px }
 .qbar { height: 6px; background: var(--bg); border-radius: 99px; overflow: hidden; border: 1px solid var(--line) }
 .qbar span { display: block; height: 100%; background: var(--brass) }
-.qtipo { font-size: 11.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--brass); font-weight: 700 }
+.qtipo { font-size: 11.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 700 }
 @media (max-width: 480px) { .rodadas { gap: 6px } .rodada { padding: 8px } .rodada b { font-size: 15px } .rodada .label { font-size: 10px; letter-spacing: .04em } .rodada .meta { font-size: 11.5px } }
 /* Cronômetro */
-.timer { position: fixed; left: 0; right: 0; bottom: 0; background: var(--navy); color: #eef2f8; z-index: 20; padding-bottom: env(safe-area-inset-bottom, 0px); box-shadow: 0 -4px 18px rgba(0,0,0,.18) }
+.timer { position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); color: var(--ink); border-top: 1px solid var(--line); z-index: 20; padding-bottom: env(safe-area-inset-bottom, 0px); box-shadow: 0 -6px 24px rgba(0,0,0,.06) }
 .timer .wrap { display: flex; gap: 10px; align-items: center; padding-block: 10px; flex-wrap: wrap }
 .timer .clock { font-family: var(--font-mono); font-size: 26px; font-variant-numeric: tabular-nums; min-width: 118px }
-.timer select { background: #22385f; border-color: #33507f; color: #fff }
-.timer .btn { background: #22385f; border-color: #33507f; color: #fff }
-.timer .btn.pri { background: var(--brass); border-color: var(--brass) }
-.timer .lbl { font-size: 12px; color: #b9c4d6 }
-.timer .run { width: 10px; height: 10px; border-radius: 50%; background: #3a4c6d }
-.timer .run.on { background: #ff5a52; animation: pulse 1.2s infinite }
+.timer select { background: var(--bg); border-color: var(--line); color: var(--ink) }
+.timer .btn { background: var(--surface); border-color: var(--line); color: var(--ink) }
+.timer .btn.pri { background: var(--ink); border-color: var(--ink); color: var(--on-ink) }
+.timer .lbl { font-size: 12px; color: var(--muted) }
+.timer .run { width: 10px; height: 10px; border-radius: 50%; background: var(--line) }
+.timer .run.on { background: var(--bad); animation: pulse 1.2s infinite }
 @keyframes pulse { 50% { opacity: .35 } }
 @media (max-width: 560px) {
   .timer .wrap { gap: 8px; padding-block: 8px }
@@ -168,7 +176,7 @@ th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line
 <header class="top">
   <div class="wrap">
     <div class="brand">
-      <svg class="badge" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3 41 9v14c0 11-7 18.5-17 22C14 41.5 7 34 7 23V9z" fill="#a8741a"/><path d="M24 8 36 12.4V23c0 8-5 13.6-12 16.4C17 36.6 12 31 12 23V12.4z" fill="#172a4a"/><path d="m24 15 2.6 5.3 5.8.8-4.2 4.1 1 5.8L24 28.3 18.8 31l1-5.8-4.2-4.1 5.8-.8z" fill="#f0d9ad"/></svg>
+      <svg class="badge" viewBox="0 0 48 48" aria-hidden="true"><rect x="2" y="2" width="44" height="44" rx="12" fill="var(--ink)"/><path d="M24 11 34 15v8c0 6.5-4.2 11-10 13.5C18.2 34 14 29.5 14 23v-8z" fill="none" stroke="var(--on-ink)" stroke-width="2.4" stroke-linejoin="round"/><path d="m19.5 23.5 3.2 3.2 6-6.4" fill="none" stroke="var(--on-ink)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <h1>Investigador PCMG<small>Plano de estudo nível FGV · cronograma diário · simulado a cada 15 dias</small></h1>
       <span class="edital" title="Concurso autorizado em out/2026; edital ainda não publicado">Base: Edital 04/2024 (FGV)</span>
     </div>
@@ -510,7 +518,7 @@ function vDes() {
   const semIni = addDias(HOJE(), -6); const ts = tempoPor(s => s.d >= semIni);
   const totS = Object.values(ts).reduce((a, b) => a + b, 0), tot = Object.values(tt).reduce((a, b) => a + b, 0);
   const porM = {}; Object.entries(S.resp).forEach(([id, r]) => { const q = D.questoes.find(x => x.id === id); if (!q) return; porM[q.m] = porM[q.m] || [0, 0]; porM[q.m][1]++; if (r.ok) porM[q.m][0]++; });
-  const barsT = D.materias.map(m => `<div class="bar"><span>${esc(m.curto)}</span><span class="tr"><span class="fl" style="display:block;width:${(tt[m.id] || 0) / max * 100}%;background:${m.cor}"></span></span><span class="v">${hm(tt[m.id] || 0)}</span></div>`).join('');
+  const barsT = D.materias.map(m => `<div class="bar"><span>${esc(m.curto)}</span><span class="tr"><span class="fl" style="display:block;width:${(tt[m.id] || 0) / max * 100}%"></span></span><span class="v">${hm(tt[m.id] || 0)}</span></div>`).join('');
   const barsA = D.materias.map(m => { const p = porM[m.id]; const pc = p ? Math.round(p[0] / p[1] * 100) : null; return `<div class="bar"><span>${esc(m.curto)}</span><span class="tr"><span class="fl" style="display:block;width:${pc || 0}%;background:${pc == null ? 'transparent' : pc >= 70 ? 'var(--ok)' : pc >= 50 ? 'var(--brass)' : 'var(--bad)'}"></span></span><span class="v">${pc == null ? '—' : pc + '%'}</span></div>`; }).join('');
   const ultimas = S.sess.slice(-8).reverse().map(s => `<tr><td>${br(s.d)}</td><td>${esc(M[s.m] ? M[s.m].curto : s.m)}</td><td>${hm(s.s)}</td></tr>`).join('');
   return `<h2>Desempenho</h2><p class="sub">${hm(totS)} nos últimos 7 dias · ${hm(tot)} no total · <span id="sync" class="sync">${esc(syncMsg)}</span></p>
