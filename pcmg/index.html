@@ -338,7 +338,7 @@ function vHoje() {
   } else if (dia.tipo === 'sim') {
     corpo = `<div class="special"><h3>Dia de simulado nº ${dia.n}</h3><p style="margin:0 0 10px">Faça o simulado de uma vez, cronometrado, como na prova. Depois revise cada erro.</p><a class="btn pri" href="#simulados">Abrir simulado</a></div>`;
   } else if (dia.tipo === 'rev') {
-    corpo = `<div class="special"><h3>Domingo de revisão</h3><p style="margin:0 0 10px">Sem matéria nova. Zere os flashcards pendentes, refaça as questões que você errou na semana e releia a lei seca da semana.</p><div class="row"><a class="btn pri" href="#flashcards">Flashcards (${dev})</a><button class="btn" data-act="erradas">Refazer erradas</button><a class="btn" href="#leiseca">Lei seca</a></div></div>`;
+    corpo = `<div class="special"><h3>Domingo: resumão e revisão</h3><p style="margin:0 0 10px">Sem matéria nova. Faça o resumão da semana (abaixo). Zere os flashcards pendentes, refaça as questões que você errou na semana e releia a lei seca da semana.</p><div class="row"><a class="btn pri" href="#flashcards">Flashcards (${dev})</a><button class="btn" data-act="erradas">Refazer erradas</button><a class="btn" href="#leiseca">Lei seca</a></div></div>`;
   } else {
     corpo = '';
   }
@@ -346,8 +346,8 @@ function vHoje() {
     const lista = feitosHoje.length ? `<div class="panel" style="margin-bottom:14px"><div class="label">Concluído hoje</div><div class="stack" style="gap:6px;margin-top:8px">${feitosHoje.map(x => `<div>✓ ${chip(x.m)} <span class="meta">${esc(x.tema)}</span></div>`).join('')}</div></div>` : '';
     const card = mcard(at.m, at.tema, h);
     const estudadasHoje = [...new Set(feitosHoje.map(x => x.m).concat([at.m]))];
-    const notas = `<div class="panel" style="margin-top:14px"><div class="label">Meu mini resumo do dia (feito à mão)</div><p class="meta" style="margin:4px 0 10px">No fim do dia, escreva no caderno o que entendeu, tire uma foto e anexe aqui. No sábado as fotos da semana aparecem juntas para o resumão.</p>${estudadasHoje.map(m => blocoFotos('n', h, m, M[m].curto)).join('')}</div>`;
-    const sab = parse(h).getDay() === 6 ? resumaoPanel(h) : '';
+    const notas = `<div class="panel" style="margin-top:14px"><div class="label">Meu mini resumo do dia (feito à mão)</div><p class="meta" style="margin:4px 0 10px">No fim do dia, escreva no caderno o que entendeu, tire uma foto e anexe aqui. No domingo as fotos da semana aparecem juntas para o resumão.</p>${estudadasHoje.map(m => blocoFotos('n', h, m, M[m].curto)).join('')}</div>`;
+    const sab = parse(h).getDay() === 0 ? resumaoPanel(h) : '';
     const revisa = sab;
     corpo = dia.tipo === 'est' ? revisa + lista + card + notas : corpo + revisa + `<div style="margin-top:14px">${lista}<div class="label" style="margin-bottom:8px">Quer adiantar? Seu próximo tópico:</div>${card}${notas}</div>`; }
   return `<div class="today-head"><div><h2>Hoje · ${DIAS[parse(h).getDay()]} ${br(h)}</h2><p class="sub" style="margin:0">${dia.tipo === 'antes' ? 'Plano ainda não iniciado' : 'Dia ' + nDia + ' do plano'} · <span id="sync" class="sync">${esc(syncMsg)}</span></p></div></div>
@@ -358,7 +358,7 @@ function vHoje() {
     <div class="kpi"><b>${dev}</b><span>flashcards pendentes</span></div>
     <div class="kpi"><b>${diasSim === 0 ? 'hoje' : diasSim + 'd'}</b><span>próximo simulado</span></div>
   </div>${corpo}
-  <div class="panel" style="margin-top:14px"><div class="label">Como o dia funciona</div><p style="margin:6px 0 0;font-size:14px">1) Estude o tópico da matéria do dia (aula + resumo + lei seca). 2) Faça as questões do dia (15, 20 ou 30). 3) Revise os erros e os flashcards. 4) No fim do dia, mini resumo à mão e foto anexada. 5) Quiz em 3 rodadas. Terminou antes? Clique em "Concluí" e siga para a próxima matéria. Sábado: resumão da semana.</p></div>`;
+  <div class="panel" style="margin-top:14px"><div class="label">Como o dia funciona</div><p style="margin:6px 0 0;font-size:14px">1) Estude o tópico da matéria do dia (aula + resumo + lei seca). 2) Faça as questões do dia (15, 20 ou 30). 3) Revise os erros e os flashcards. 4) No fim do dia, mini resumo à mão e foto anexada. 5) Quiz em 3 rodadas. Terminou antes? Clique em "Concluí" e siga para a próxima matéria. Domingo: resumão da semana + revisão.</p></div>`;
 }
 function mcard(m, tema, h) {
   const mt = M[m]; const feito = S.feitos[h] && S.feitos[h][m];
@@ -411,8 +411,8 @@ function questoesDoDia(m, h) {
 function feitasDoDia(m, h) { const ids = (S.qdia || {})[h + '|' + m + '|' + qdiaN()] || []; return ids.filter(id => S.resp[id] && S.resp[id].d === h).length; }
 // Mini resumo: 5 pontos da matéria (como cai + essenciais) para revisão rápida
 function miniResumo(m) { const out = []; (D.resumos[m] || []).forEach(([t, itens]) => itens.slice(0, t.startsWith('Como cai') ? 2 : 1).forEach(i => out.push(i))); return out.slice(0, 5); }
-// Semana de estudo: segunda a sábado. Resumão no sábado. Resumos são FOTOS do caderno (assets do artifact).
-function semanaDe(h) { const d = parse(h); const wd = d.getDay(); const seg = addDias(h, -((wd + 6) % 7)); return [0, 1, 2, 3, 4, 5].map(k => addDias(seg, k)); }
+// Semana de segunda a domingo. Resumão no domingo. Resumos são FOTOS do caderno (assets do artifact).
+function semanaDe(h) { const d = parse(h); const wd = d.getDay(); const seg = addDias(h, -((wd + 6) % 7)); return [0, 1, 2, 3, 4, 5, 6].map(k => addDias(seg, k)); }
 function regNota(v) { return !v ? { fotos: [], t: '' } : typeof v === 'string' ? { fotos: [], t: v } : { fotos: v.fotos || [], t: v.t || '' }; }
 function pegaReg(tipo, d, m) { return regNota(tipo === 'n' ? (S.notas[d] || {})[m] : S.resumao[d]); }
 function poeReg(tipo, d, m, r) { if (tipo === 'n') { S.notas[d] = S.notas[d] || {}; S.notas[d][m] = r; } else S.resumao[d] = r; }
@@ -426,16 +426,16 @@ function blocoFotos(tipo, d, m, rot) {
 function notasDaSemana(h) { const out = []; semanaDe(h).forEach(d => Object.keys(S.notas[d] || {}).forEach(m => { const r = pegaReg('n', d, m); if (r.fotos.length || r.t.trim()) out.push({ d, m, r }); })); return out; }
 function listaNotas(ns) { return ns.map(n => `<div><b>${DIAS[parse(n.d).getDay()]} ${br(n.d).slice(0, 5)}</b> ${chip(n.m)}${n.r.t ? `<div style="white-space:pre-line;font-size:14px;margin-top:4px">${esc(n.r.t)}</div>` : ''}${fotosHtml(n.r)}</div>`).join(''); }
 function resumaoPanel(h) {
-  const sem = semanaDe(h); const sab = sem[5]; const ns = notasDaSemana(h);
+  const sem = semanaDe(h); const sab = sem[6]; const ns = notasDaSemana(h);
   return `<div class="panel" style="margin-bottom:14px;border-color:var(--ink)"><h3 style="margin-bottom:4px">Resumão da semana</h3><p class="meta" style="margin:0 0 10px">${br(sem[0])} a ${br(sab)} · releia as fotos dos seus mini resumos, faça o resumão no caderno e anexe a foto.</p>
   ${ns.length ? `<details style="margin-bottom:10px" open><summary style="cursor:pointer">Seus mini resumos desta semana (${ns.length})</summary><div class="stack" style="gap:10px;margin-top:8px">${listaNotas(ns)}</div></details>` : '<p class="meta">Nenhum mini resumo anexado nesta semana.</p>'}
   <div class="label">Foto do resumão</div>${blocoFotos('r', sab, '', 'resumão')}</div>`;
 }
 function vResumos() {
   const datas = Object.keys(S.notas || {}).concat(Object.keys(S.resumao || {})).sort().reverse();
-  const h = HOJE(); const atual = semanaDe(h)[5];
-  const semanas = [...new Set([atual].concat(datas.map(d => semanaDe(d)[5])))].sort().reverse();
-  return `<h2>Meus resumos</h2><p class="sub">As fotos dos seus mini resumos de cada dia e do resumão de cada sábado. Também dá para me mandar as fotos no chat que eu anexo.</p><div class="stack">${semanas.map(sab => {
+  const h = HOJE(); const atual = semanaDe(h)[6];
+  const semanas = [...new Set([atual].concat(datas.map(d => semanaDe(d)[6])))].sort().reverse();
+  return `<h2>Meus resumos</h2><p class="sub">As fotos dos seus mini resumos de cada dia e do resumão de cada domingo. Também dá para me mandar as fotos no chat que eu anexo.</p><div class="stack">${semanas.map(sab => {
     if (sab === atual) return resumaoPanel(h);
     const ns = notasDaSemana(sab); const r = pegaReg('r', sab);
     return `<div class="panel"><h3>Semana até ${br(sab)}</h3>${r.fotos.length || r.t ? `<div class="label">Resumão</div>${r.t ? `<div style="white-space:pre-line">${esc(r.t)}</div>` : ''}${fotosHtml(r)}` : '<p class="meta">Sem resumão nesta semana.</p>'}${ns.length ? `<div class="label" style="margin-top:12px">Mini resumos</div><div class="stack" style="gap:10px;margin-top:6px">${listaNotas(ns)}</div>` : ''}</div>`;
