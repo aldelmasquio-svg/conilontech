@@ -260,7 +260,10 @@
     ['lo', 'Por que a Lei 5.406/1969 ainda vale?', 'LC 129, art. 116, parágrafo único: arts. 142 a 205 seguem até o Estatuto Disciplinar próprio.']
   ].forEach((f, i) => D.flash.push({ id: 'flo' + i, m: f[0], f: f[1], v: f[2] }));
   // Até sair o edital: 1 matéria por dia, começando por Criminologia (ciclo de 14 dias de estudo)
-  D.ciclo1 = ['crim', 'port', 'penal', 'info', 'pp', 'lo', 'const', 'rlm', 'adm', 'leg', 'port', 'ml', 'dh', 'info'];
+  // Até o edital: ciclo de 21 dias de estudo com peso pelo nº de questões do edital passado
+  // (Português 3×; Informática, RLM, Lei Orgânica, Constitucional, Administrativo, Penal e Processo Penal 2×;
+  // Criminologia, Medicina Legal, Legislação e Direitos Humanos 1×). Nenhuma matéria fica de fora.
+  D.ciclo1 = ['crim', 'port', 'info', 'const', 'penal', 'rlm', 'adm', 'lo', 'port', 'pp', 'info', 'ml', 'const', 'penal', 'port', 'rlm', 'adm', 'leg', 'lo', 'pp', 'dh'];
   // ---------- O que mais cai e como cai (base: prova PCMG 2025 + padrão FGV em provas policiais) ----------
   // Os tópicos de cada matéria ficam em ORDEM DE PRIORIDADE: o cronograma usa essa ordem nos dias de estudo.
   const FOCO = {
