@@ -193,7 +193,8 @@ th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line
     <span class="run" id="tRun"></span>
     <span class="clock" id="tClock">00:00:00</span>
     <select id="tMat" aria-label="Matéria do cronômetro"></select>
-    <button class="btn pri" id="tGo">Iniciar</button>
+    <button class="btn pri" id="tGo">▶ Iniciar</button>
+    <button class="btn" id="tPause" hidden>⏸ Pausar</button>
     <button class="btn" id="tStop">Encerrar e salvar</button>
     <span class="lbl" id="tInfo"></span>
   </div>
@@ -213,7 +214,7 @@ const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 
 // ---------- estado ----------
 const LS = 'pcmg-estado-v1';
-function novo() { return { v: 1, ts: 0, inicio: '2026-11-30', sess: [], resp: {}, cards: {}, sims: [], links: {}, feitos: {}, timer: null, quiz: {}, porDia: 1 }; }
+function novo() { return { v: 1, ts: 0, inicio: '2026-11-30', sess: [], resp: {}, cards: {}, sims: [], links: {}, feitos: {}, timer: null, quiz: {}, porDia: 1, pos: 0, hist: {}, onde: {} }; }
 let S = novo();
 try { const raw = localStorage.getItem(LS); if (raw) S = Object.assign(novo(), JSON.parse(raw)); } catch (e) {}
 let db = null, docRef = null, syncMsg = 'Progresso salvo neste aparelho';
@@ -266,18 +267,32 @@ function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { co
 
 // ---------- cronograma ----------
 // Dia 15, 30, 45... = simulado. Domingo = revisão. Demais dias = próximo par do ciclo.
+// O cronograma segue o PROGRESSO: S.pos aponta o tópico atual da sequência.
+// Concluiu um tópico → avança no mesmo dia; parou no meio → amanhã continua do mesmo ponto.
+function sequencia(n) {
+  const cic = S.porDia === 2 ? D.ciclo.flat() : D.ciclo1; const cont = {}, out = [];
+  for (let i = 0; i < n; i++) { const m = cic[i % cic.length]; cont[m] = cont[m] || 0; out.push({ i, m, tema: M[m].topicos[cont[m] % M[m].topicos.length] }); cont[m]++; }
+  return out;
+}
+function atualItem() { return sequencia(S.pos + 1)[S.pos]; }
 function plano(nDias) {
-  const out = []; let k = 0; const cont = {};
+  const out = []; const h = HOJE(); const porDia = S.porDia === 2 ? 2 : 1;
+  const seq = sequencia(S.pos + nDias * porDia + 4); let p = S.pos;
   for (let i = 0; i < nDias; i++) {
     const data = addDias(S.inicio, i); const wd = parse(data).getDay();
-    if ((i + 1) % 15 === 0) out.push({ data, tipo: 'sim', n: (i + 1) / 15 });
-    else if (wd === 0) out.push({ data, tipo: 'rev' });
+    const feitos = (S.hist[data] || []).map(x => Object.assign({ ok: true }, x));
+    let d;
+    if ((i + 1) % 15 === 0) d = { data, tipo: 'sim', n: (i + 1) / 15, itens: feitos };
+    else if (wd === 0) d = { data, tipo: 'rev', itens: feitos };
+    else if (data < h) d = { data, tipo: 'est', itens: feitos, passado: true };
     else {
-      const cic = S.porDia === 2 ? D.ciclo : D.ciclo1.map(m => [m]);
-      const par = cic[k % cic.length]; k++;
-      const temas = par.map(m => { cont[m] = (cont[m] || 0); const t = M[m].topicos[cont[m] % M[m].topicos.length]; cont[m]++; return t; });
-      out.push({ data, tipo: 'est', par, temas });
+      const itens = feitos.slice();
+      const falta = data === h ? Math.max(1, porDia - feitos.length) : porDia;
+      for (let k = 0; k < falta; k++) itens.push(seq[p++]);
+      d = { data, tipo: 'est', itens };
     }
+    d.par = d.itens.map(x => x.m); d.temas = d.itens.map(x => x.tema);
+    out.push(d);
   }
   return out;
 }
@@ -324,8 +339,12 @@ function vHoje() {
   } else if (dia.tipo === 'rev') {
     corpo = `<div class="special"><h3>Domingo de revisão</h3><p style="margin:0 0 10px">Sem matéria nova. Zere os flashcards pendentes, refaça as questões que você errou na semana e releia a lei seca da semana.</p><div class="row"><a class="btn pri" href="#flashcards">Flashcards (${dev})</a><button class="btn" data-act="erradas">Refazer erradas</button><a class="btn" href="#leiseca">Lei seca</a></div></div>`;
   } else {
-    corpo = `<div class="grid2">${dia.par.map((m, i) => mcard(m, dia.temas[i], h)).join('')}</div>`;
+    corpo = '';
   }
+  { const feitosHoje = S.hist[h] || []; const at = atualItem();
+    const lista = feitosHoje.length ? `<div class="panel" style="margin-bottom:14px"><div class="label">Concluído hoje</div><div class="stack" style="gap:6px;margin-top:8px">${feitosHoje.map(x => `<div>✓ ${chip(x.m)} <span class="meta">${esc(x.tema)}</span></div>`).join('')}</div></div>` : '';
+    const card = mcard(at.m, at.tema, h);
+    corpo = dia.tipo === 'est' ? lista + card : corpo + `<div style="margin-top:14px">${lista}<div class="label" style="margin-bottom:8px">Quer adiantar? Seu próximo tópico:</div>${card}</div>`; }
   return `<div class="today-head"><div><h2>Hoje · ${DIAS[parse(h).getDay()]} ${br(h)}</h2><p class="sub" style="margin:0">${dia.tipo === 'antes' ? 'Plano ainda não iniciado' : 'Dia ' + nDia + ' do plano'} · <span id="sync" class="sync">${esc(syncMsg)}</span></p></div></div>
   ${quizCard()}
   <div class="kpis">
@@ -340,7 +359,7 @@ function mcard(m, tema, h) {
   const mt = M[m]; const feito = S.feitos[h] && S.feitos[h][m];
   const t = tempoPor(s => s.d === h && s.m === m)[m] || 0;
   return `<div class="mcard ${feito ? 'feito' : ''}" style="--mc:${mt.cor}">
-    <div class="mhead"><div><div class="label">Módulo ${mt.mod} · ${mt.q} questões no edital</div><h3 style="margin:2px 0 0">${esc(mt.nome)}</h3></div>${t ? `<span class="chip">${hm(t)}</span>` : ''}</div>
+    <div class="mhead"><div><div class="label">${S.onde[S.pos] ? 'Continuando de onde parou · ' : ''}Módulo ${mt.mod} · ${mt.q} questões no edital</div><h3 style="margin:2px 0 0">${esc(mt.nome)}</h3></div>${t ? `<span class="chip">${hm(t)}</span>` : ''}</div>
     <div class="tema"><span class="label">Tema de hoje</span><br>${esc(tema)}</div>
     <div class="row">
       <button class="btn pri sm" data-act="estudar" data-m="${m}">⏱ Estudar</button>
@@ -352,7 +371,8 @@ function mcard(m, tema, h) {
       ${mt.lei ? `<a class="btn sm" href="${mt.lei.u}" target="_blank" rel="noopener">Lei seca ↗</a>` : ''}
     </div>
     ${roteiro(m, h)}
-    <label class="done"><input type="checkbox" data-act="feito" data-m="${m}" ${feito ? 'checked' : ''}> Concluí esta matéria hoje</label>
+    <div><label class="label" for="onde">Onde parei (aparece amanhã se não terminar hoje)</label><input type="text" id="onde" value="${esc(S.onde[S.pos] || '')}" placeholder="Ex.: aula 3, min 20 · resumo até teorias do conflito" style="width:100%;margin-top:6px"></div>
+    <div class="row"><button class="btn pri" data-act="concluir">✓ Concluí este tópico → próxima matéria</button></div>
   </div>`;
 }
 // Roteiro do dia (o que fazer), com tempo estimado. Cada etapa pode ser marcada.
@@ -381,9 +401,10 @@ function vCrono() {
     let ch = '';
     if (d.tipo === 'sim') ch = `<span class="chip tag-sim">Simulado nº ${d.n}</span>`;
     else if (d.tipo === 'rev') ch = `<span class="chip tag-rev">Revisão + flashcards</span>`;
-    else ch = d.par.map((m, i) => `<span>${chip(m)}${f[m] ? ' <span class="check">✓</span>' : ''}${d.par.length === 1 ? ` <span class="meta">${esc(d.temas[i])}</span>` : ''}</span>`).join('');
+    else ch = d.itens.length ? d.itens.map(x => `<span>${chip(x.m)}${x.ok ? ' <span class="check">✓</span>' : ''} <span class="meta">${esc(x.tema)}</span></span>`).join('') : '<span class="meta">sem registro</span>';
+    if (d.tipo !== 'est' && d.itens.length) ch += d.itens.map(x => ` <span>${chip(x.m)} <span class="check">✓</span></span>`).join('');
     const sim = d.tipo === 'sim' && S.sims.find(s => s.d === d.data);
-    return `<div class="day ${d.data === h ? 'hoje' : ''}"><div class="dt"><b>${DIAS[parse(d.data).getDay()]} ${br(d.data).slice(0, 5)}</b></div><div class="chips">${ch}</div><div class="meta">${d.tipo === 'est' && d.par.length > 1 ? esc(d.temas[0]).slice(0, 26) + '…' : sim ? sim.ac + '/' + sim.tot : ''}</div></div>`;
+    return `<div class="day ${d.data === h ? 'hoje' : ''}"><div class="dt"><b>${DIAS[parse(d.data).getDay()]} ${br(d.data).slice(0, 5)}</b></div><div class="chips">${ch}</div><div class="meta">${sim ? sim.ac + '/' + sim.tot : ''}</div></div>`;
   }).join('')}</div>`).join('');
   const cicloAtual = S.porDia === 2 ? D.ciclo.flat() : D.ciclo1;
   const resumo = D.materias.map(m => { const n = cicloAtual.filter(x => x === m.id).length; return `<tr><td>${chip(m.id)}</td><td>${m.mod}</td><td>${m.q}</td><td>${n}×</td></tr>`; }).join('');
@@ -393,7 +414,8 @@ function vCrono() {
   <div class="row" style="margin:14px 0"><button class="btn" data-act="maissem">Mostrar mais 4 semanas</button></div>
   <div class="panel"><h3>Peso de cada matéria no ciclo</h3><div class="tscroll"><table><thead><tr><th>Matéria</th><th>Módulo</th><th>Questões no edital</th><th>Dias por ciclo</th></tr></thead><tbody>${resumo}</tbody></table></div></div>`;
 }
-AFTER.cronograma = () => { $('#cPor').onchange = e => { S.porDia = +e.target.value; salvar(); render(); toast('Cronograma atualizado'); }; const i = $('#cIni'); i.onchange = () => { if (i.value) { S.inicio = i.value; salvar(); render(); toast('Início alterado'); } }; };
+AFTER.hoje = () => { const o = $('#onde'); if (o) o.onchange = () => { S.onde[S.pos] = o.value.trim(); salvar(); toast('Anotado'); }; };
+AFTER.cronograma = () => { $('#cPor').onchange = e => { S.porDia = +e.target.value; salvar(); render(); S.pos = 0; toast('Cronograma atualizado: recomeça do primeiro tópico do novo ciclo'); }; const i = $('#cIni'); i.onchange = () => { if (i.value) { S.inicio = i.value; salvar(); render(); toast('Início alterado'); } }; };
 
 // ---------- MATÉRIAS ----------
 function vMaterias() {
@@ -543,8 +565,8 @@ function rshuffle(a, r) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) 
 function materiasEstudadas() {
   const h = HOJE(); const i = Math.round((parse(h) - parse(S.inicio)) / 864e5);
   const set = new Set();
-  if (i >= 0) plano(i + 1).forEach(d => { if (d.tipo === 'est') d.par.forEach(m => set.add(m)); });
-  Object.values(S.feitos || {}).forEach(f => Object.keys(f).forEach(m => f[m] && M[m] && set.add(m)));
+  Object.values(S.hist || {}).forEach(l => l.forEach(x => set.add(x.m)));
+  if (i >= 0) set.add(atualItem().m);
   return set.size ? [...set] : D.materias.map(m => m.id);
 }
 function montarQuiz(data, r) {
@@ -624,6 +646,7 @@ document.addEventListener('click', e => {
   else if (a === 'qzresp') { const it = QZ.itens[QZ.i]; const i = +el.dataset.i; QZ.resp = i; const d = HOJE(); const q = quizDia(d); q.r[QZ.r].push(i === it.c); S.quiz[d] = q; if (i !== it.c && it.fid) { S.cards[it.fid] = { b: 1, due: d, t: Date.now() }; } salvar(); render(); }
   else if (a === 'qznext') { QZ.i++; QZ.resp = null; render(); }
   else if (a === 'passo') { const h = HOJE(); S.feitos[h] = S.feitos[h] || {}; S.feitos[h][m + '#' + el.dataset.k] = el.checked; if ([0,1,2,3,4,5].every(k => S.feitos[h][m + '#' + k])) S.feitos[h][m] = true; salvar(); render(); }
+  else if (a === 'concluir') { const h = HOJE(); const at = atualItem(); S.hist[h] = (S.hist[h] || []).concat([{ m: at.m, tema: at.tema }]); delete S.onde[S.pos]; S.pos++; if (S.timer && S.timer.m === at.m) fecharSessao(); const nx = atualItem(); $('#tMat').value = nx.m; salvar(); atualizarTimer(); render(); window.scrollTo(0, 0); toast('Tópico concluído. Próximo: ' + M[nx.m].curto); }
   else if (a === 'maissem') { UI.semanas += 4; render(); }
   else if (a === 'addlink') { const n = $('#lN').value.trim(), u = safeUrl($('#lU').value.trim()); if (!n || !u) { toast('Informe o nome e um link https://'); return; } (S.links[UI.mat] = S.links[UI.mat] || []).unshift({ n, u }); salvar(); render(); toast('Link adicionado'); }
   else if (a === 'rmlink') { S.links[UI.mat].splice(+el.dataset.i, 1); salvar(); render(); }
@@ -649,7 +672,7 @@ function montarTimer() {
   const sel = $('#tMat');
   sel.innerHTML = D.materias.map(m => `<option value="${m.id}">${esc(m.curto)}</option>`).join('');
   const h = HOJE(); const dia = diaDe(h);
-  sel.value = S.timer ? S.timer.m : (dia.tipo === 'est' ? dia.par[0] : 'port');
+  sel.value = S.timer ? S.timer.m : atualItem().m;
   atualizarTimer();
 }
 function segTimer() { if (!S.timer) return 0; return (S.timer.acc || 0) + (S.timer.ini ? (Date.now() - S.timer.ini) / 1000 : 0); }
@@ -657,7 +680,8 @@ function atualizarTimer() {
   const on = !!(S.timer && S.timer.ini);
   $('#tClock').textContent = hms(segTimer());
   $('#tRun').classList.toggle('on', on);
-  $('#tGo').textContent = on ? 'Pausar' : (S.timer ? 'Continuar' : 'Iniciar');
+  $('#tGo').hidden = on; $('#tPause').hidden = !on;
+  $('#tGo').textContent = S.timer ? '▶ Continuar' : '▶ Iniciar';
   $('#tStop').disabled = !S.timer;
   const hoje = tempoPor(s => s.d === HOJE());
   const m = $('#tMat').value; $('#tInfo').textContent = 'Hoje em ' + (M[m] ? M[m].curto : '') + ': ' + hm((hoje[m] || 0) + (S.timer && S.timer.m === m ? segTimer() : 0));
@@ -677,10 +701,8 @@ function fecharSessao() {
   S.timer = null; salvar();
   return s;
 }
-$('#tGo').onclick = () => {
-  if (S.timer && S.timer.ini) { S.timer.acc = segTimer(); S.timer.ini = null; salvar(); atualizarTimer(); }
-  else iniciarTimer($('#tMat').value);
-};
+$('#tGo').onclick = () => iniciarTimer($('#tMat').value);
+$('#tPause').onclick = () => { if (S.timer && S.timer.ini) { S.timer.acc = segTimer(); S.timer.ini = null; salvar(); atualizarTimer(); toast('Cronômetro pausado'); } };
 $('#tStop').onclick = () => { const s = fecharSessao(); atualizarTimer(); render(); toast(s >= 30 ? 'Sessão salva: ' + hm(s) : 'Sessão muito curta, não salva'); };
 $('#tMat').onchange = () => { if (S.timer && S.timer.m !== $('#tMat').value) { const was = !!S.timer.ini; const s = fecharSessao(); if (was) iniciarTimer($('#tMat').value); else atualizarTimer(); if (s >= 30) toast('Sessão anterior salva'); } else atualizarTimer(); };
 setInterval(atualizarTimer, 1000);
