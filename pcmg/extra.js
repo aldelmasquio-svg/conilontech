@@ -319,4 +319,29 @@
     if (f.como) R[m].unshift(['Como cai na prova (o que a FGV cobrou)', f.como]);
     if (m === 'crim') R.crim = R.crim.filter(x => x[0] !== 'Conceito');
   });
+  // ---------- Professores escolhidos (links de busca no YouTube) ----------
+  const yt = q => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q);
+  const pureza = mat => ({ n: 'Prof. Diego Pureza', u: yt('Diego Pureza ' + mat) });
+  const EVANDRO_ATUALIZA = [
+    'A teoria do crime em si (conduta, tipicidade, ilicitude, culpabilidade, iter criminis, concurso de pessoas) NÃO mudou nesses 4 anos: pode seguir a aula.',
+    'Feminicídio: se ele citar como qualificadora do homicídio (art. 121, §2º, VI), DESCONSIDERE. Desde a Lei 14.994/2024 é crime autônomo, art. 121-A, pena de 20 a 40 anos.',
+    'Penas de furto, roubo e latrocínio: se ele usar a pena como exemplo, DESCONSIDERE. Lei 15.397/2026: furto 1 a 6 anos, roubo 6 a 10, latrocínio 24 a 30, receptação 2 a 6.',
+    'Estelionato: se ele disser que depende de representação da vítima, DESCONSIDERE. A Lei 15.397/2026 revogou o §5º do art. 171: a ação é pública incondicionada.',
+    'Crimes novos que não existiam no vídeo: intimidação sistemática/bullying (art. 146-A), crimes da Lei Antifacção (Lei 15.358/2026, domínio social estruturado, hediondos).',
+    'Drogas: porte de maconha para uso pessoal deixou de ser crime pelo STF (RE 635.659, 2024): até 40 g ou 6 plantas fêmeas presume-se usuário.',
+    'Execução e dosimetria: saída temporária restringida (Lei 14.843/2024) e novos percentuais de progressão (Leis 15.358 e 15.402/2026). Se o vídeo falar de LEP, confira o resumo da plataforma.'
+  ];
+  const PROFS = {
+    port: [{ n: 'Português com Letícia', u: yt('Português com Letícia') }],
+    crim: [pureza('criminologia')],
+    penal: [pureza('direito penal'), { n: 'Evandro Guedes — teoria do crime (árvore do crime)', u: yt('Evandro Guedes teoria do crime árvore do crime'), obs: EVANDRO_ATUALIZA }],
+    pp: [pureza('processo penal')],
+    leg: [pureza('legislação penal especial')],
+    const: [pureza('direito constitucional')],
+    adm: [pureza('direito administrativo')],
+    dh: [pureza('direitos humanos')],
+    ml: [pureza('medicina legal')],
+    lo: [pureza('lei orgânica polícia civil')]
+  };
+  Object.entries(PROFS).forEach(([m, l]) => { const mt = D.materias.find(x => x.id === m); mt.profs = l.concat(m === 'port' ? [] : mt.profs.slice(0, 1)); });
 })();
