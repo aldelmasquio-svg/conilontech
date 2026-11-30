@@ -383,6 +383,7 @@ body{font-family:var(--font-body);background:var(--bg);color:var(--t);min-height
     <button class="tab" id="tabNutrientes" onclick="abrirTab('nutrientes')">🌿 Nutrientes</button>
     <button class="tab" id="tabCalendario" onclick="abrirTab('calendario')">🗓️ Calendário</button>
     <button class="tab" id="tabDrench" onclick="abrirTab('drench')">🌱 Drench</button>
+    <button class="tab" id="tabTalhao" onclick="abrirTab('talhao')">📋 Por Talhão</button>
   </div>
 
   <div class="tab-content" id="tabContent"></div>
@@ -485,6 +486,8 @@ let drenchFiltroFazenda = '';
 let drenchFiltroStatus = 'pendente';
 let drenchFiltroDe = '';
 let drenchFiltroAte = '';
+// Aba "Por Talhão" (histórico de atividades realizadas por talhão na safra)
+let ptTalhaoId = '', ptSafra = null;
 // Setters expostos no window para que handlers inline possam atualizar as variáveis de módulo
 window.setDrFaz    = function(v) { drenchFiltroFazenda = v; renderTab(); };
 window.setDrStatus = function(v) { drenchFiltroStatus  = v; renderTab(); };
@@ -738,7 +741,7 @@ window.fazerLogout = async () => { await signOut(auth); window.location.href='lo
 window.abrirTab = function(t) {
   tabAtual = t;
   document.querySelectorAll('.tab').forEach(b => b.classList.remove('ativa'));
-  const map = {geral:'tabGeral', produtividade:'tabProdutividade', pulverizacoes:'tabPulverizacoes', estoque:'tabEstoque', adubacao:'tabAdubacao', compras:'tabCompras', nutrientes:'tabNutrientes', calendario:'tabCalendario', drench:'tabDrench'};
+  const map = {geral:'tabGeral', produtividade:'tabProdutividade', pulverizacoes:'tabPulverizacoes', estoque:'tabEstoque', adubacao:'tabAdubacao', compras:'tabCompras', nutrientes:'tabNutrientes', calendario:'tabCalendario', drench:'tabDrench', talhao:'tabTalhao'};
   document.getElementById(map[t])?.classList.add('ativa');
   renderTab();
 };
@@ -759,6 +762,7 @@ function renderTab() {
     else if (tabAtual === 'nutrientes') renderNutrientes();
     else if (tabAtual === 'calendario') renderCalendario();
     else if (tabAtual === 'drench') renderDrench();
+    else if (tabAtual === 'talhao') renderPorTalhao();
   } catch(e) {
     console.error(e);
     cont.innerHTML = `<div class="vazio"><div class="ico">⚠️</div><p>Erro ao renderizar relatório: ${escHtml(e.message)}</p></div>`;
@@ -3495,10 +3499,106 @@ function renderDrench() {
 // ════════════════════════════════════════════════════
 // EXPORTAR PDF (impressão da aba atual)
 // ════════════════════════════════════════════════════
+// ════════════════════════════════════════════════════
+// ABA — POR TALHÃO (histórico de atividades realizadas na safra)
+// ════════════════════════════════════════════════════
+function _ptItem(cor, data, corpoHtml){
+  return `<div class="pulv-hist-item" style="border-left-color:${cor};">
+    <div class="phi-data" style="color:${cor};">📅 ${data?formatarData(data):'—'}</div>
+    <div class="phi-corpo">${corpoHtml}</div>
+  </div>`;
+}
+function renderPorTalhao(){
+  const cont = document.getElementById('tabContent');
+  const faz = fazendaFiltro();
+  const talhoesDisp = (faz ? talhoes.filter(t=>t.fazenda===faz) : talhoes).slice()
+    .sort((a,b)=>String(a.nome||a.id).localeCompare(String(b.nome||b.id),'pt',{numeric:true}));
+  if(!talhoesDisp.length){ cont.innerHTML=`<div class="vazio"><div class="ico">📋</div><p>Nenhum talhão${faz?' nesta fazenda':''}.</p></div>`; return; }
+  if(!ptTalhaoId || !talhoesDisp.some(t=>t.id===ptTalhaoId)) ptTalhaoId = talhoesDisp[0].id;
+  const safras = listaSafras();
+  if(ptSafra==null || !safras.some(s=>s.anoIni===ptSafra)){
+    const hj=new Date(); const def=safraDeMes(hj.getMonth(), hj.getFullYear()).anoIni;
+    ptSafra = safras.some(s=>s.anoIni===def)?def:(safras.length?safras[safras.length-1].anoIni:def);
+  }
+  const {inicio, fim} = ptSafra!=null ? safraRange(ptSafra) : {inicio:'2000-01-01', fim:'2999-12-31'};
+  const safraLbl = (safras.find(s=>s.anoIni===ptSafra)||{}).label || (ptSafra!=null?String(ptSafra):'—');
+  const t = talhoes.find(x=>x.id===ptTalhaoId) || {};
+  const area = parseDose(t.area);
+  const dentro = d => d && d>=inicio && d<=fim;
+
+  // Adubações realizadas (só Adubações — ignora Planejamento, como nos demais relatórios de adubação)
+  const adubs=[];
+  planosAdubacao.filter(p=>p.talhaoId===ptTalhaoId).forEach(plano=>{
+    apsAdub(plano).forEach(ap=>{
+      if(!ap.feito) return;
+      const d = ap.dataFeito || _dataPlanejadaAp(plano, ap);
+      if(!dentro(d)) return;
+      adubs.push({data:d, modo:ap.modo||'', fase:ap.fase||'', mesAno:_planoMesAno(plano)||'', obs:ap.obsFeito||ap.obs||'',
+        produtos:(ap.produtos||[]).map(x=>({nome:x.produto, dose:x.dose, un:x.unidade})).filter(x=>x.nome)});
+    });
+  });
+  // Pulverizações realizadas
+  const pulvs=[];
+  pulverizacoes.filter(p=>p.talhaoId===ptTalhaoId && p.realizada).forEach(p=>{
+    const d = p.dataRealizada || p.data; if(!dentro(d)) return;
+    let produtos = (p.aplicacoes||[]).flatMap(a=>(a.produtos||[])).map(x=>({nome:x.produto, dose:x.dose, un:x.unidade})).filter(x=>x.nome);
+    if(!produtos.length && Array.isArray(p.produtosUsados)) produtos = p.produtosUsados.map(x=> typeof x==='string'?{nome:x}:{nome:x.produto||x.nome, dose:x.dose, un:x.unidade}).filter(x=>x.nome);
+    pulvs.push({data:d, pragas:getPragasPulv(p), produtos, modo:p.modo||'', obs:p.observacao||p.obs||''});
+  });
+  // Drench realizados
+  const drenchs=[];
+  drenchPrevencao.filter(d0=>d0.talhaoId===ptTalhaoId && d0.status==='realizado').forEach(d0=>{
+    if(!dentro(d0.data)) return;
+    const alvos=(Array.isArray(d0.alvoPrevencao)?d0.alvoPrevencao:(d0.alvoPrevencao?[d0.alvoPrevencao]:[])).filter(Boolean);
+    const produtos=(d0.produtos||[]).map(x=>({nome:x.produto, dose:x.dose, un:x.unidade})).filter(x=>x.nome);
+    drenchs.push({data:d0.data, alvos, produtos, obs:d0.observacao||''});
+  });
+  const asc=(a,b)=>String(a.data).localeCompare(String(b.data));
+  adubs.sort(asc); pulvs.sort(asc); drenchs.sort(asc);
+
+  const chips=(arr,cor)=> arr.length?`<div class="phi-linha">${arr.map(pr=>`<span class="praga-prod-chip" style="color:${cor};">🧪 ${escHtml(pr.nome)}${pr.dose?` · ${escHtml(String(pr.dose))} ${escHtml(pr.un||'')}`:''}</span>`).join('')}</div>`:'';
+  const secAdub = adubs.map(e=>_ptItem('#15803d', e.data,
+      `${(e.modo||e.fase||e.mesAno)?`<div class="phi-modo">${e.modo?`⚙️ ${escHtml(e.modo)}`:''}${e.modo&&e.fase?' · ':''}${e.fase?escHtml(e.fase):''}${(e.modo||e.fase)&&e.mesAno?' · ':''}${e.mesAno?`🗓️ ${escHtml(e.mesAno)}`:''}</div>`:''}${chips(e.produtos,'#166534')}${e.obs?`<div class="phi-obs">💬 ${escHtml(e.obs)}</div>`:''}`)).join('');
+  const secPulv = pulvs.map(e=>_ptItem('#2563eb', e.data,
+      `${e.pragas&&e.pragas.length?`<div class="phi-linha">${e.pragas.map(pr=>`<span class="praga-prod-chip" style="background:#ede9fe;color:#6d28d9;border:none;">🐛 ${escHtml(pr)}</span>`).join(' ')}</div>`:''}${chips(e.produtos,'#1e40af')}${e.modo?`<div class="phi-modo">⚙️ ${escHtml(e.modo)}</div>`:''}${e.obs?`<div class="phi-obs">💬 ${escHtml(e.obs)}</div>`:''}`)).join('');
+  const secDrench = drenchs.map(e=>_ptItem('#7c3aed', e.data,
+      `${e.alvos.length?`<div class="phi-linha">${e.alvos.map(a=>`<span class="praga-prod-chip" style="background:#f3e8ff;color:#7c3aed;border:none;">🎯 ${escHtml(a)}</span>`).join(' ')}</div>`:''}${chips(e.produtos,'#6d28d9')}${e.obs?`<div class="phi-obs">💬 ${escHtml(e.obs)}</div>`:''}`)).join('');
+  const bloco=(ico,titulo,n,itensHtml)=>`<div class="secao-tit" style="margin-top:16px;">${ico} ${titulo} <span style="font-weight:400;color:var(--c);">(${n})</span></div>${n?`<div class="pulv-hist">${itensHtml}</div>`:`<div class="secao-sub">Nenhum(a) registrado(a) nesta safra.</div>`}`;
+
+  cont.innerHTML = `
+    <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
+      <div class="filtro-grupo"><span class="filtro-label">🌱 Talhão</span>
+        <select class="filtro-sel" id="selPtTalhao" onchange="window.setPtTalhao(this.value)">
+          ${talhoesDisp.map(x=>`<option value="${escHtml(x.id)}"${x.id===ptTalhaoId?' selected':''}>${escHtml(x.id)} · ${escHtml(x.nome||'')}${faz?'':' ('+escHtml(x.fazenda||'')+')'}</option>`).join('')}
+        </select>
+      </div>
+      <div class="filtro-grupo"><span class="filtro-label">🗓️ Safra</span>
+        <select class="filtro-sel" id="selPtSafra" onchange="window.setPtSafra(this.value)">
+          ${safras.length?safras.map(s=>`<option value="${s.anoIni}"${s.anoIni===ptSafra?' selected':''}>${escHtml(s.label)}</option>`).join(''):'<option>—</option>'}
+        </select>
+      </div>
+    </div>
+    <div class="secao-tit" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+      <span>📋 ${escHtml(t.nome||t.id)} <span style="font-weight:400;color:var(--c);font-size:.8rem;">· ${escHtml(t.fazenda||'')}${area>0?' · '+fmt(area,1)+' ha':''} · safra ${escHtml(safraLbl)}</span></span>
+    </div>
+    <div class="kpi-grid" style="margin-bottom:4px;">
+      <div class="kpi-card"><div class="kpi-label">Adubações</div><div class="kpi-value">${adubs.length}</div><div class="kpi-aux">realizadas</div></div>
+      <div class="kpi-card"><div class="kpi-label">Pulverizações</div><div class="kpi-value">${pulvs.length}</div><div class="kpi-aux">realizadas</div></div>
+      <div class="kpi-card"><div class="kpi-label">Drench</div><div class="kpi-value">${drenchs.length}</div><div class="kpi-aux">realizados</div></div>
+    </div>
+    ${(adubs.length||pulvs.length||drenchs.length)?'':'<div class="vazio"><div class="ico">🗂️</div><p>Nenhuma atividade realizada neste talhão na safra selecionada.</p></div>'}
+    ${bloco('🧪','Adubações realizadas',adubs.length,secAdub)}
+    ${bloco('💧','Pulverizações realizadas',pulvs.length,secPulv)}
+    ${bloco('🌱','Drench realizados',drenchs.length,secDrench)}
+  `;
+}
+window.setPtTalhao = function(v){ ptTalhaoId = v; renderTab(); };
+window.setPtSafra = function(v){ ptSafra = Number(v); renderTab(); };
+
 window.exportarPDF = function() {
   const cont = document.getElementById('tabContent');
   if (!cont.innerHTML) { toast('⚠️ Aguarde os dados carregarem.'); return; }
-  const labelTab = {geral:'Visão Geral', produtividade:'Produtividade', pulverizacoes:'Pulverizações', estoque:'Estoque', adubacao:'Adubação', compras:'Compras Planejadas', nutrientes:'Nutrientes Aplicados', calendario:'Calendário de Pendências'}[tabAtual] || tabAtual;
+  const labelTab = {geral:'Visão Geral', produtividade:'Produtividade', pulverizacoes:'Pulverizações', estoque:'Estoque', adubacao:'Adubação', compras:'Compras Planejadas', nutrientes:'Nutrientes Aplicados', calendario:'Calendário de Pendências', talhao:'Histórico por Talhão'}[tabAtual] || tabAtual;
   const {label: lblPeriodo} = periodoFiltro();
   const faz = fazendaFiltro() || 'Todas as fazendas';
   const html = `<div style="font-family:Arial,sans-serif;max-width:780px;margin:0 auto;padding:24px;color:#111;">
