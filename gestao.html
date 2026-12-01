@@ -1954,35 +1954,37 @@ function renderPulverizacoes() {
 
 // ── MAPA de pulverizações (talhões clicáveis → histórico "quais e quando") ──
 // Agrupa por talhão, expandindo cada aplicação (parcial) num evento datado.
+// Uma pulverização pode ter sido feita em etapas (o operador aplica parte, depois continua):
+// nesse caso o doc tem várias p.aplicacoes[] com datas diferentes. Isto resume as etapas em
+// data de início/fim + quantidade, para contar/mostrar como UMA pulverização.
+function _pulvEtapas(p) {
+  const datas = (Array.isArray(p.aplicacoes) && p.aplicacoes.length)
+    ? p.aplicacoes.map(a => a.data).filter(Boolean).slice().sort()
+    : [p.dataRealizada || p.data].filter(Boolean);
+  const etapas = (Array.isArray(p.aplicacoes) && p.aplicacoes.length) ? p.aplicacoes.length : 1;
+  const ini = datas[0] || p.dataRealizada || p.data || '';
+  const fim = datas[datas.length-1] || p.dataRealizada || p.data || '';
+  return { dataIni: ini, dataFim: fim, etapas };
+}
 function _pulvAgrupaPorTalhao(pulvFil) {
   const porTal = {};
   pulvFil.forEach(p => {
     if (!p.talhaoId) return;
-    const pragas = getPragasPulv(p);
-    const eventos = [];
-    if (Array.isArray(p.aplicacoes) && p.aplicacoes.length) {
-      p.aplicacoes.forEach(a => eventos.push({
-        data: a.data || p.dataRealizada || p.data || '',
-        modo: p.modoAplicacao || '',
-        pragas,
-        produtos: (a.produtos||[]).map(x=>({nome:x.produto, dose:x.dose, un:x.unidade})).filter(x=>x.nome),
-        obs: a.observacao || ''
-      }));
-    } else {
-      eventos.push({
-        data: p.dataRealizada || p.data || '',
-        modo: p.modoAplicacao || '',
-        pragas,
-        produtos: (p.produtosUsados||[]).map(x=>({nome:x.produto, dose:x.dose, un:x.unidade})).filter(x=>x.nome),
-        obs: p.obsRealizacao || p.observacoes || ''
-      });
-    }
+    const et = _pulvEtapas(p);
+    // produtos: união das etapas (ou produtosUsados legado), sem repetir por nome
+    const pm = new Map();
+    const add = x => { if (x && x.produto && !pm.has(x.produto)) pm.set(x.produto, {nome:x.produto, dose:x.dose, un:x.unidade}); };
+    if (Array.isArray(p.aplicacoes) && p.aplicacoes.length) p.aplicacoes.forEach(a => (a.produtos||[]).forEach(add));
+    else (p.produtosUsados||[]).forEach(add);
+    const ev = {
+      dataIni: et.dataIni, dataFim: et.dataFim, etapas: et.etapas,
+      modo: p.modoAplicacao || '', pragas: getPragasPulv(p),
+      produtos: [...pm.values()], obs: p.obsRealizacao || p.observacoes || ''
+    };
     if (!porTal[p.talhaoId]) porTal[p.talhaoId] = { qtd:0, ultima:'', eventos:[] };
-    eventos.forEach(e => {
-      porTal[p.talhaoId].eventos.push(e);
-      porTal[p.talhaoId].qtd++;
-      if (e.data > porTal[p.talhaoId].ultima) porTal[p.talhaoId].ultima = e.data;
-    });
+    porTal[p.talhaoId].eventos.push(ev);
+    porTal[p.talhaoId].qtd++;                                 // 1 por pulverização, não por etapa
+    if (ev.dataFim > porTal[p.talhaoId].ultima) porTal[p.talhaoId].ultima = ev.dataFim;
   });
   return porTal;
 }
@@ -2033,15 +2035,15 @@ function _desenharPulvMapa(porTal) {
 function _pulvMostrarTalhao(t, info) {
   const box = document.getElementById('pulvTalhaoDetalhe'); if (!box) return;
   const area = parseDose(t.area);
-  const evs = (info.eventos||[]).slice().sort((a,b)=>String(b.data||'').localeCompare(String(a.data||'')));
+  const evs = (info.eventos||[]).slice().sort((a,b)=>String(b.dataFim||'').localeCompare(String(a.dataFim||'')));
   box.style.display = '';
   box.innerHTML = `<div class="secao-tit" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
       <span>💧 ${escHtml(t.nome||t.id)} <span style="font-weight:400;color:var(--c);font-size:.8rem;">· ${escHtml(t.fazenda||'')}${area>0?' · '+fmt(area,1)+' ha':''}</span></span>
       <button class="nutri-view-btn" onclick="document.getElementById('pulvTalhaoDetalhe').style.display='none'">✕</button>
     </div>
-    <div class="secao-sub">${info.qtd>0?`${info.qtd} aplicaç${info.qtd>1?'ões':'ão'} no período — mais recente primeiro`:'Nenhuma pulverização neste talhão no período selecionado.'}</div>
+    <div class="secao-sub">${info.qtd>0?`${info.qtd} pulverizaç${info.qtd>1?'ões':'ão'} no período — mais recente primeiro`:'Nenhuma pulverização neste talhão no período selecionado.'}</div>
     ${evs.length ? `<div class="pulv-hist">${evs.map(e => `<div class="pulv-hist-item">
-        <div class="phi-data">📅 ${e.data?formatarData(e.data):'—'}${e.data?`<div class="phi-tempo">${_haQuantoTempo(e.data)}</div>`:''}</div>
+        <div class="phi-data">📅 ${e.etapas>1 ? `${e.dataIni?formatarData(e.dataIni):'—'} → ${e.dataFim?formatarData(e.dataFim):'—'}<div class="phi-tempo" style="color:#92400e;">🔁 ${e.etapas} etapas</div>` : `${e.dataFim?formatarData(e.dataFim):'—'}${e.dataFim?`<div class="phi-tempo">${_haQuantoTempo(e.dataFim)}</div>`:''}`}</div>
         <div class="phi-corpo">
           ${e.pragas&&e.pragas.length?`<div class="phi-linha">${e.pragas.map(pr=>`<span class="praga-prod-chip" style="background:#ede9fe;color:#6d28d9;border:none;">🐛 ${escHtml(pr)}</span>`).join(' ')}</div>`:''}
           ${e.produtos&&e.produtos.length?`<div class="phi-linha">${e.produtos.map(pr=>`<span class="praga-prod-chip">🧪 ${escHtml(pr.nome)}${pr.dose?` · ${escHtml(String(pr.dose))} ${escHtml(pr.un||'')}/ha`:''}</span>`).join('')}</div>`:''}
@@ -3524,10 +3526,10 @@ function _ptColeta(talhaoId, inicio, fim){
   });
   const pulvs=[];
   pulverizacoes.filter(p=>p.talhaoId===talhaoId && p.realizada).forEach(p=>{
-    const d = p.dataRealizada || p.data; if(!dentro(d)) return;
-    let produtos = (p.aplicacoes||[]).flatMap(a=>(a.produtos||[])).map(x=>({nome:x.produto, dose:x.dose, un:x.unidade})).filter(x=>x.nome);
-    if(!produtos.length && Array.isArray(p.produtosUsados)) produtos = p.produtosUsados.map(x=> typeof x==='string'?{nome:x}:{nome:x.produto||x.nome, dose:x.dose, un:x.unidade}).filter(x=>x.nome);
-    pulvs.push({data:d, pragas:getPragasPulv(p), produtos, modo:p.modo||'', obs:p.observacao||p.obs||''});
+    const et = _pulvEtapas(p); if(!dentro(et.dataFim)) return;
+    const pm=new Map(); const add=x=>{ if(x&&x.produto&&!pm.has(x.produto)) pm.set(x.produto,{nome:x.produto, dose:x.dose, un:x.unidade}); };
+    if(Array.isArray(p.aplicacoes)&&p.aplicacoes.length) p.aplicacoes.forEach(a=>(a.produtos||[]).forEach(add)); else (p.produtosUsados||[]).forEach(add);
+    pulvs.push({data:et.dataFim, dataIni:et.dataIni, etapas:et.etapas, pragas:getPragasPulv(p), produtos:[...pm.values()], modo:p.modoAplicacao||p.modo||'', obs:p.obsRealizacao||p.observacoes||p.observacao||''});
   });
   const drenchs=[];
   drenchPrevencao.filter(d0=>d0.talhaoId===talhaoId && d0.status==='realizado').forEach(d0=>{
@@ -3547,7 +3549,7 @@ function _ptBloco(t, col){
   const secAdub = adubs.map(e=>_ptItem('#15803d', e.data,
       `${(e.modo||e.fase||e.mesAno)?`<div class="phi-modo">${e.modo?`⚙️ ${escHtml(e.modo)}`:''}${e.modo&&e.fase?' · ':''}${e.fase?escHtml(e.fase):''}${(e.modo||e.fase)&&e.mesAno?' · ':''}${e.mesAno?`🗓️ ${escHtml(e.mesAno)}`:''}</div>`:''}${chips(e.produtos,'#166534')}${e.obs?`<div class="phi-obs">💬 ${escHtml(e.obs)}</div>`:''}`)).join('');
   const secPulv = pulvs.map(e=>_ptItem('#2563eb', e.data,
-      `${e.pragas&&e.pragas.length?`<div class="phi-linha">${e.pragas.map(pr=>`<span class="praga-prod-chip" style="background:#ede9fe;color:#6d28d9;border:none;">🐛 ${escHtml(pr)}</span>`).join(' ')}</div>`:''}${chips(e.produtos,'#1e40af')}${e.modo?`<div class="phi-modo">⚙️ ${escHtml(e.modo)}</div>`:''}${e.obs?`<div class="phi-obs">💬 ${escHtml(e.obs)}</div>`:''}`)).join('');
+      `${e.etapas>1?`<div class="phi-modo" style="color:#92400e;">🔁 Feito em ${e.etapas} etapas · início ${e.dataIni?formatarData(e.dataIni):'—'}</div>`:''}${e.pragas&&e.pragas.length?`<div class="phi-linha">${e.pragas.map(pr=>`<span class="praga-prod-chip" style="background:#ede9fe;color:#6d28d9;border:none;">🐛 ${escHtml(pr)}</span>`).join(' ')}</div>`:''}${chips(e.produtos,'#1e40af')}${e.modo?`<div class="phi-modo">⚙️ ${escHtml(e.modo)}</div>`:''}${e.obs?`<div class="phi-obs">💬 ${escHtml(e.obs)}</div>`:''}`)).join('');
   const secDrench = drenchs.map(e=>_ptItem('#7c3aed', e.data,
       `${e.alvos.length?`<div class="phi-linha">${e.alvos.map(a=>`<span class="praga-prod-chip" style="background:#f3e8ff;color:#7c3aed;border:none;">🎯 ${escHtml(a)}</span>`).join(' ')}</div>`:''}${chips(e.produtos,'#6d28d9')}${e.obs?`<div class="phi-obs">💬 ${escHtml(e.obs)}</div>`:''}`)).join('');
   const bloco=(ico,titulo,n,itensHtml)=>`<div class="secao-tit" style="margin-top:14px;">${ico} ${titulo} <span style="font-weight:400;color:var(--c);">(${n})</span></div>${n?`<div class="pulv-hist">${itensHtml}</div>`:`<div class="secao-sub">Nenhum(a) registrado(a) nesta safra.</div>`}`;
