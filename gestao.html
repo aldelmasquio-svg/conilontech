@@ -494,7 +494,7 @@ let drenchFiltroDe = '';
 let drenchFiltroAte = '';
 // Aba "Por Talhão" (histórico de atividades realizadas por talhão na safra)
 let ptTalhaoId = '', ptSafra = null;
-let ptModo = 'fazenda';   // com "Todos os talhões": 'fazenda' (todos os manejos em ordem de data) | 'talhoes' (talhão a talhão)
+let ptModo = 'talhoes';   // com "Todos os talhões": 'talhoes' (cada talhão com seus manejos) | 'fazenda' (linha do tempo da fazenda)
 const LABEL_ABA = {geral:'Visão Geral', produtividade:'Produtividade', pulverizacoes:'Pulverizações', estoque:'Estoque', adubacao:'Adubação', compras:'Compras Planejadas', nutrientes:'Nutrientes Aplicados', calendario:'Calendário', drench:'Drench', talhao:'Histórico por Talhão'};
 // Setters expostos no window para que handlers inline possam atualizar as variáveis de módulo
 window.setDrFaz    = function(v) { drenchFiltroFazenda = v; renderTab(); };
@@ -3554,25 +3554,38 @@ function _ptColeta(talhaoId, inicio, fim){
   adubs.sort(asc); pulvs.sort(asc); drenchs.sort(asc);
   return {adubs, pulvs, drenchs};
 }
-// HTML de um talhão: cabeçalho + contadores + 3 seções cronológicas.
+// Um manejo (adubação / pulverização / drench) como item da lista.
+// opts.talhao: mostra o talhão no item (linha do tempo); opts.num: numeração dentro do talhão.
+const _PT_COR={adub:'#15803d', pulv:'#2563eb', drench:'#7c3aed'};
+const _PT_NOME={adub:'🧪 Adubação', pulv:'💧 Pulverização', drench:'🌱 Drench'};
+function _ptEventoHtml(e, opts={}){
+  const cor=_PT_COR[e.tipo];
+  const chips=(arr,c)=> arr.length?`<div class="phi-linha">${arr.map(pr=>`<span class="praga-prod-chip" style="color:${c};">🧪 ${escHtml(pr.nome)}${pr.dose?` · ${escHtml(String(pr.dose))} ${escHtml(pr.un||'')}`:''}</span>`).join('')}</div>`:'';
+  const tal=opts.talhao?`<span class="pt-tal">📍 ${escHtml(e.t.nome||e.t.id)}${opts.variasFaz?' · '+escHtml(e.t.fazenda||''):''}</span>`:'';
+  const num=opts.num?`<span class="pt-tal">#${opts.num}</span>`:'';
+  let det='';
+  if(e.tipo==='adub') det=`${(e.modo||e.fase||e.mesAno)?`<div class="phi-modo">${[e.modo?`⚙️ ${escHtml(e.modo)}`:'', e.fase?escHtml(e.fase):'', e.mesAno?`🗓️ plano ${escHtml(e.mesAno)}`:''].filter(Boolean).join(' · ')}</div>`:''}${chips(e.produtos,'#166534')}`;
+  else if(e.tipo==='pulv') det=`${e.etapas>1?`<div class="phi-modo" style="color:#92400e;">🔁 ${e.etapas} etapas · início ${e.dataIni?formatarData(e.dataIni):'—'}</div>`:''}${e.pragas&&e.pragas.length?`<div class="phi-linha">${e.pragas.map(pr=>`<span class="praga-prod-chip" style="background:#ede9fe;color:#6d28d9;border:none;">🐛 ${escHtml(pr)}</span>`).join(' ')}</div>`:''}${chips(e.produtos,'#1e40af')}${e.modo?`<div class="phi-modo">⚙️ ${escHtml(e.modo)}</div>`:''}`;
+  else det=`${e.alvos.length?`<div class="phi-linha">${e.alvos.map(a=>`<span class="praga-prod-chip" style="background:#f3e8ff;color:#7c3aed;border:none;">🎯 ${escHtml(a)}</span>`).join(' ')}</div>`:''}${chips(e.produtos,'#6d28d9')}`;
+  return _ptItem(cor, e.data, `<div class="phi-modo" style="font-weight:700;color:${cor};">${num}${tal}${_PT_NOME[e.tipo]}</div>${det}${e.obs?`<div class="phi-obs">💬 ${escHtml(e.obs)}</div>`:''}`);
+}
+// Manejos de UM talhão, misturados e em ordem cronológica (do primeiro ao último da safra).
+function _ptEventosTalhao(t, col){
+  const evs=[...col.adubs.map(e=>({tipo:'adub',t,...e})), ...col.pulvs.map(e=>({tipo:'pulv',t,...e})), ...col.drenchs.map(e=>({tipo:'drench',t,...e}))];
+  const ordem={adub:0,pulv:1,drench:2};
+  return evs.sort((a,b)=>String(a.data).localeCompare(String(b.data)) || ordem[a.tipo]-ordem[b.tipo]);
+}
+// HTML de um talhão: cabeçalho + contadores + cada manejo individualizado, em ordem de data.
 function _ptBloco(t, col){
   const area=parseDose(t.area);
-  const {adubs,pulvs,drenchs}=col;
-  const chips=(arr,cor)=> arr.length?`<div class="phi-linha">${arr.map(pr=>`<span class="praga-prod-chip" style="color:${cor};">🧪 ${escHtml(pr.nome)}${pr.dose?` · ${escHtml(String(pr.dose))} ${escHtml(pr.un||'')}`:''}</span>`).join('')}</div>`:'';
-  const secAdub = adubs.map(e=>_ptItem('#15803d', e.data,
-      `${(e.modo||e.fase||e.mesAno)?`<div class="phi-modo">${e.modo?`⚙️ ${escHtml(e.modo)}`:''}${e.modo&&e.fase?' · ':''}${e.fase?escHtml(e.fase):''}${(e.modo||e.fase)&&e.mesAno?' · ':''}${e.mesAno?`🗓️ ${escHtml(e.mesAno)}`:''}</div>`:''}${chips(e.produtos,'#166534')}${e.obs?`<div class="phi-obs">💬 ${escHtml(e.obs)}</div>`:''}`)).join('');
-  const secPulv = pulvs.map(e=>_ptItem('#2563eb', e.data,
-      `${e.etapas>1?`<div class="phi-modo" style="color:#92400e;">🔁 Feito em ${e.etapas} etapas · início ${e.dataIni?formatarData(e.dataIni):'—'}</div>`:''}${e.pragas&&e.pragas.length?`<div class="phi-linha">${e.pragas.map(pr=>`<span class="praga-prod-chip" style="background:#ede9fe;color:#6d28d9;border:none;">🐛 ${escHtml(pr)}</span>`).join(' ')}</div>`:''}${chips(e.produtos,'#1e40af')}${e.modo?`<div class="phi-modo">⚙️ ${escHtml(e.modo)}</div>`:''}${e.obs?`<div class="phi-obs">💬 ${escHtml(e.obs)}</div>`:''}`)).join('');
-  const secDrench = drenchs.map(e=>_ptItem('#7c3aed', e.data,
-      `${e.alvos.length?`<div class="phi-linha">${e.alvos.map(a=>`<span class="praga-prod-chip" style="background:#f3e8ff;color:#7c3aed;border:none;">🎯 ${escHtml(a)}</span>`).join(' ')}</div>`:''}${chips(e.produtos,'#6d28d9')}${e.obs?`<div class="phi-obs">💬 ${escHtml(e.obs)}</div>`:''}`)).join('');
-  const bloco=(ico,titulo,n,itensHtml)=>`<div class="secao-tit" style="margin-top:14px;">${ico} ${titulo} <span style="font-weight:400;color:var(--c);">(${n})</span></div>${n?`<div class="pulv-hist">${itensHtml}</div>`:`<div class="secao-sub">Nenhum(a) registrado(a) nesta safra.</div>`}`;
-  const vazio=!(adubs.length||pulvs.length||drenchs.length);
-  return `<div style="border-top:2px solid var(--cl);margin-top:14px;padding-top:12px;">
+  const evs=_ptEventosTalhao(t, col);
+  return `<div class="pt-bloco" style="border-top:2px solid var(--cl);margin-top:14px;padding-top:12px;">
     <div class="secao-tit" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
       <span>📋 ${escHtml(t.nome||t.id)} <span style="font-weight:400;color:var(--c);font-size:.8rem;">· ${escHtml(t.fazenda||'')}${area>0?' · '+fmt(area,1)+' ha':''}</span></span>
-      <span style="font-size:.74rem;font-weight:700;color:var(--c);">🧪 ${adubs.length} · 💧 ${pulvs.length} · 🌱 ${drenchs.length}</span>
+      <span style="font-size:.74rem;font-weight:700;color:var(--c);white-space:nowrap;">🧪 ${col.adubs.length} · 💧 ${col.pulvs.length} · 🌱 ${col.drenchs.length}</span>
     </div>
-    ${vazio?'<div class="secao-sub">Nenhuma atividade realizada neste talhão na safra.</div>':`${bloco('🧪','Adubações realizadas',adubs.length,secAdub)}${bloco('💧','Pulverizações realizadas',pulvs.length,secPulv)}${bloco('🌱','Drench realizados',drenchs.length,secDrench)}`}
+    ${evs.length?`<div class="secao-sub" style="margin:2px 0 6px;">${evs.length} manejo${evs.length===1?'':'s'} na safra — do primeiro ao último</div><div class="pulv-hist">${evs.map((e,i)=>_ptEventoHtml(e,{num:i+1})).join('')}</div>`
+      :'<div class="secao-sub">Nenhuma atividade realizada neste talhão na safra.</div>'}
   </div>`;
 }
 function renderPorTalhao(){
@@ -3623,8 +3636,8 @@ function renderPorTalhao(){
       comAtiv.forEach(x=>{ blocos += _ptBloco(x.t, x.col); nComAtiv++; });
     });
     const seletorModo = `<div class="pt-modo" style="margin-bottom:6px;">
-        <button class="${ptModo==='fazenda'?'ativo':''}" onclick="window.setPtModo('fazenda')">🏡 Por fazenda</button>
-        <button class="${ptModo==='talhoes'?'ativo':''}" onclick="window.setPtModo('talhoes')">📋 Talhão a talhão</button>
+        <button class="${ptModo==='talhoes'?'ativo':''}" onclick="window.setPtModo('talhoes')">📋 Por talhão</button>
+        <button class="${ptModo==='fazenda'?'ativo':''}" onclick="window.setPtModo('fazenda')">🗓️ Linha do tempo</button>
       </div>`;
     const cab = `
       <div class="secao-tit" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
@@ -3650,44 +3663,57 @@ function _ptEventos(talhoesLista, inicio, fim){
   });
   return evs.sort((a,b)=>String(b.data).localeCompare(String(a.data)) || String(a.t.nome||a.t.id).localeCompare(String(b.t.nome||b.t.id),'pt',{numeric:true}));
 }
-// Visão "Por fazenda": cronológica (mais recente primeiro), agrupada por mês, cada manejo com o talhão.
+// Visão "Linha do tempo": todos os manejos da fazenda (mais recente primeiro), agrupados por mês, com o talhão.
 function _ptFazendaHtml(talhoesLista, inicio, fim, variasFaz){
   const evs=_ptEventos(talhoesLista, inicio, fim);
-  const COR={adub:'#15803d', pulv:'#2563eb', drench:'#7c3aed'};
-  const NOME={adub:'🧪 Adubação', pulv:'💧 Pulverização', drench:'🌱 Drench'};
-  const chips=(arr,cor)=> arr.length?`<div class="phi-linha">${arr.map(pr=>`<span class="praga-prod-chip" style="color:${cor};">🧪 ${escHtml(pr.nome)}${pr.dose?` · ${escHtml(String(pr.dose))} ${escHtml(pr.un||'')}`:''}</span>`).join('')}</div>`:'';
   const n={adub:0,pulv:0,drench:0}; evs.forEach(e=>n[e.tipo]++);
   let html=`<div class="secao-sub" style="margin:4px 0 8px;">🧪 ${n.adub} adubaç${n.adub===1?'ão':'ões'} · 💧 ${n.pulv} pulverizaç${n.pulv===1?'ão':'ões'} · 🌱 ${n.drench} drench — mais recentes primeiro</div>`;
   let mesAtual='';
   evs.forEach(e=>{
     const mes=String(e.data||'').slice(0,7);
     if(mes!==mesAtual){ mesAtual=mes; const [a,m]=mes.split('-'); html+=`<div class="pt-mes">🗓️ ${m?MESES[parseInt(m)-1]+' / '+a:'Sem data'}</div>`; }
-    const cor=COR[e.tipo];
-    const tal=`<span class="pt-tal">📍 ${escHtml(e.t.nome||e.t.id)}${variasFaz?' · '+escHtml(e.t.fazenda||''):''}</span>`;
-    let det='';
-    if(e.tipo==='adub') det=`${(e.modo||e.fase)?`<div class="phi-modo">${e.modo?`⚙️ ${escHtml(e.modo)}`:''}${e.modo&&e.fase?' · ':''}${e.fase?escHtml(e.fase):''}</div>`:''}${chips(e.produtos,'#166534')}`;
-    else if(e.tipo==='pulv') det=`${e.etapas>1?`<div class="phi-modo" style="color:#92400e;">🔁 ${e.etapas} etapas · início ${e.dataIni?formatarData(e.dataIni):'—'}</div>`:''}${e.pragas&&e.pragas.length?`<div class="phi-linha">${e.pragas.map(pr=>`<span class="praga-prod-chip" style="background:#ede9fe;color:#6d28d9;border:none;">🐛 ${escHtml(pr)}</span>`).join(' ')}</div>`:''}${chips(e.produtos,'#1e40af')}${e.modo?`<div class="phi-modo">⚙️ ${escHtml(e.modo)}</div>`:''}`;
-    else det=`${e.alvos.length?`<div class="phi-linha">${e.alvos.map(a=>`<span class="praga-prod-chip" style="background:#f3e8ff;color:#7c3aed;border:none;">🎯 ${escHtml(a)}</span>`).join(' ')}</div>`:''}${chips(e.produtos,'#6d28d9')}`;
-    html+=`<div class="pulv-hist">${_ptItem(cor, e.data, `<div class="phi-modo" style="font-weight:700;color:${cor};">${tal}${NOME[e.tipo]}</div>${det}${e.obs?`<div class="phi-obs">💬 ${escHtml(e.obs)}</div>`:''}`)}</div>`;
+    html+=`<div class="pulv-hist">${_ptEventoHtml(e,{talhao:true, variasFaz})}</div>`;
   });
   return html;
 }
-// Linhas para o Excel da aba Por Talhão (um produto por linha).
-function _ptLinhasExcel(){
+// Excel da aba Por Talhão: "Resumo" + "Todos os manejos" + uma aba por talhão (manejos individualizados).
+function _ptWorkbook(){
   const faz=fazendaFiltro();
-  let lista=(faz?talhoes.filter(t=>t.fazenda===faz):talhoes);
+  let lista=(faz?talhoes.filter(t=>t.fazenda===faz):talhoes).slice()
+    .sort((a,b)=>String(a.fazenda||'').localeCompare(String(b.fazenda||''),'pt')||String(a.nome||a.id).localeCompare(String(b.nome||b.id),'pt',{numeric:true}));
   if(ptTalhaoId) lista=lista.filter(t=>t.id===ptTalhaoId);
   const {inicio, fim} = ptSafra!=null ? safraRange(ptSafra) : {inicio:'2000-01-01', fim:'2999-12-31'};
   const TIPO={adub:'Adubação', pulv:'Pulverização', drench:'Drench'};
-  const rows=[['Data','Fazenda','Talhão','Área (ha)','Manejo','Modo / Fase','Pragas / Alvos','Produto','Dose','Unidade','Observação']];
-  _ptEventos(lista, inicio, fim).reverse().forEach(e=>{
+  const linhasEvento=(e,n)=>{
     const modo=[e.modo, e.fase].filter(Boolean).join(' · ');
     const alvos=(e.pragas||e.alvos||[]).join(', ');
-    const base=[e.data?formatarData(e.data):'', e.t.fazenda||'', e.t.nome||e.t.id, parseDose(e.t.area)||'', TIPO[e.tipo], modo, alvos];
     const prods=e.produtos&&e.produtos.length?e.produtos:[{nome:'',dose:'',un:''}];
-    prods.forEach(p=>{ const d=parseDose(p.dose); rows.push([...base, p.nome||'', d||p.dose||'', p.un||'', e.obs||'']); });
+    return prods.map(p=>[n, e.data?formatarData(e.data):'', TIPO[e.tipo], modo, alvos, p.nome||'', parseDose(p.dose)||p.dose||'', p.un||'', e.obs||'']);
+  };
+  const CAB=['Nº','Data','Manejo','Modo / Fase','Pragas / Alvos','Produto','Dose','Unidade','Observação'];
+  const COLS=[{wch:4},{wch:11},{wch:13},{wch:20},{wch:24},{wch:32},{wch:8},{wch:8},{wch:30}];
+  const resumo=[['Fazenda','Talhão','Área (ha)','Adubações','Pulverizações','Drench','Total de manejos']];
+  const todos=[['Fazenda','Talhão','Área (ha)',...CAB]];
+  const abas=[];
+  lista.forEach(t=>{
+    const col=_ptColeta(t.id, inicio, fim);
+    const evs=_ptEventosTalhao(t, col);
+    if(!evs.length) return;
+    const area=parseDose(t.area)||'';
+    resumo.push([t.fazenda||'', t.nome||t.id, area, col.adubs.length, col.pulvs.length, col.drenchs.length, evs.length]);
+    const rows=[[`${t.nome||t.id} · ${t.fazenda||''}${area?' · '+area+' ha':''}`],CAB];
+    evs.forEach((e,i)=>linhasEvento(e,i+1).forEach(r=>{ rows.push(r); todos.push([t.fazenda||'', t.nome||t.id, area, ...r]); }));
+    abas.push({t, rows});
   });
-  return rows;
+  if(!abas.length) return null;
+  const wb=XLSX.utils.book_new(); const usados=new Set();
+  const nomeAba=(base)=>{ let n=String(base).replace(/[\\\/?*\[\]:]/g,'').trim().slice(0,31)||'Talhao'; let k=2; while(usados.has(n.toLowerCase())){ const suf=' ('+(k++)+')'; n=n.slice(0,31-suf.length)+suf; } usados.add(n.toLowerCase()); return n; };
+  const add=(rows,nome,cols)=>{ const ws=XLSX.utils.aoa_to_sheet(rows); ws['!cols']=cols; XLSX.utils.book_append_sheet(wb, ws, nomeAba(nome)); };
+  add(resumo,'Resumo',[{wch:20},{wch:18},{wch:9},{wch:10},{wch:13},{wch:8},{wch:15}]);
+  if(abas.length>1) add(todos,'Todos os manejos',[{wch:20},{wch:18},{wch:9},...COLS]);
+  const variasFaz=new Set(abas.map(a=>a.t.fazenda)).size>1;
+  abas.forEach(a=>add(a.rows, variasFaz?`${a.t.nome||a.t.id} - ${a.t.fazenda||''}`:(a.t.nome||a.t.id), COLS));
+  return wb;
 }
 
 // ════════════════════════════════════════════════════
@@ -3749,6 +3775,8 @@ function _nomeArq(ext){
 function _conteudoParaPDF(cont){
   const clone=cont.cloneNode(true);
   clone.querySelectorAll('.aba-export, .pt-modo, .nutri-view-btn').forEach(el=>el.remove());
+  clone.querySelectorAll('.pt-bloco').forEach((el,i)=>{ el.style.breakInside='auto'; if(i>0){ el.style.breakBefore='page'; el.style.pageBreakBefore='always'; el.style.borderTop='none'; } });
+  clone.querySelectorAll('.pulv-hist-item').forEach(el=>{ el.style.breakInside='avoid'; el.style.pageBreakInside='avoid'; });
   const selsOrig=cont.querySelectorAll('select'), selsClone=clone.querySelectorAll('select');
   selsClone.forEach((sel,i)=>{ const o=selsOrig[i]; const sp=document.createElement('strong'); sp.textContent=o&&o.selectedOptions[0]?o.selectedOptions[0].textContent:''; sel.replaceWith(sp); });
   const cvOrig=cont.querySelectorAll('canvas'), cvClone=clone.querySelectorAll('canvas');
@@ -3791,12 +3819,9 @@ window.exportarExcel = function() {
   const cont = document.getElementById('tabContent');
   const wb = XLSX.utils.book_new();
   if (tabAtual === 'talhao') {
-    const rows = _ptLinhasExcel();
-    if (rows.length <= 1) { toast('⚠️ Nenhum manejo realizado para exportar.'); return; }
-    const ws = XLSX.utils.aoa_to_sheet(rows);
-    ws['!cols'] = [{wch:11},{wch:20},{wch:18},{wch:9},{wch:13},{wch:20},{wch:24},{wch:32},{wch:9},{wch:8},{wch:30}];
-    XLSX.utils.book_append_sheet(wb, ws, 'Manejos');
-    salvarExcel(wb, _nomeArq('xlsx'));
+    const wbT = _ptWorkbook();
+    if (!wbT) { toast('⚠️ Nenhum manejo realizado para exportar.'); return; }
+    salvarExcel(wbT, _nomeArq('xlsx'));
     return;
   }
   const tables = cont.querySelectorAll('table');
