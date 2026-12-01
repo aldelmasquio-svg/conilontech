@@ -54,6 +54,14 @@ body{font-family:var(--font-body);background:var(--bg);color:var(--t);min-height
 .filtro-sel:focus{border-color:var(--v);}
 .btn-pdf-aba{margin-left:auto;background:var(--v);color:white;border:none;border-radius:6px;padding:7px 11px;font-family:var(--font-display);font-weight:700;font-size:.75rem;cursor:pointer;text-transform:uppercase;letter-spacing:.04em;}
 .btn-pdf-aba:active{transform:scale(.97);}
+.aba-export{display:flex;gap:8px;justify-content:flex-end;align-items:center;margin:0 0 10px;}
+.aba-export .btn-pdf-aba{margin-left:0;}
+.aba-export-lbl{font-size:.72rem;color:var(--c);margin-right:auto;font-weight:600;}
+.pt-modo{display:inline-flex;border:1px solid var(--cb);border-radius:8px;overflow:hidden;}
+.pt-modo button{border:none;background:white;padding:7px 11px;font-size:.78rem;font-weight:700;color:var(--c);cursor:pointer;}
+.pt-modo button.ativo{background:var(--v);color:white;}
+.pt-mes{font-family:var(--font-display);font-weight:800;font-size:.9rem;color:var(--v);margin:16px 0 6px;padding-bottom:4px;border-bottom:1px solid var(--cb);}
+.pt-tal{display:inline-block;font-size:.72rem;font-weight:800;background:var(--cl);color:var(--ve);border-radius:6px;padding:2px 7px;margin-right:6px;}
 
 /* TABS */
 .tabs-bar{display:flex;background:white;border-bottom:2px solid var(--cb);flex-shrink:0;overflow-x:auto;-webkit-overflow-scrolling:touch;position:sticky;top:100px;z-index:198;}
@@ -368,8 +376,6 @@ body{font-family:var(--font-body);background:var(--bg);color:var(--t);min-height
         <option value="">Todas</option>
       </select>
     </div>
-    <button class="btn-pdf-aba" onclick="exportarPDF()">📄 PDF</button>
-    <button class="btn-pdf-aba" style="background:#217346;" onclick="exportarExcel()">📊 Excel</button>
   </div>
 
   <!-- TABS -->
@@ -488,6 +494,8 @@ let drenchFiltroDe = '';
 let drenchFiltroAte = '';
 // Aba "Por Talhão" (histórico de atividades realizadas por talhão na safra)
 let ptTalhaoId = '', ptSafra = null;
+let ptModo = 'fazenda';   // com "Todos os talhões": 'fazenda' (todos os manejos em ordem de data) | 'talhoes' (talhão a talhão)
+const LABEL_ABA = {geral:'Visão Geral', produtividade:'Produtividade', pulverizacoes:'Pulverizações', estoque:'Estoque', adubacao:'Adubação', compras:'Compras Planejadas', nutrientes:'Nutrientes Aplicados', calendario:'Calendário', drench:'Drench', talhao:'Histórico por Talhão'};
 // Setters expostos no window para que handlers inline possam atualizar as variáveis de módulo
 window.setDrFaz    = function(v) { drenchFiltroFazenda = v; renderTab(); };
 window.setDrStatus = function(v) { drenchFiltroStatus  = v; renderTab(); };
@@ -763,6 +771,12 @@ function renderTab() {
     else if (tabAtual === 'calendario') renderCalendario();
     else if (tabAtual === 'drench') renderDrench();
     else if (tabAtual === 'talhao') renderPorTalhao();
+    // Cada aba tem sua própria barra de exportação (PDF / Excel) no topo do conteúdo.
+    cont.insertAdjacentHTML('afterbegin', `<div class="aba-export">
+      <span class="aba-export-lbl">Exportar ${escHtml(LABEL_ABA[tabAtual] || '')}</span>
+      <button class="btn-pdf-aba" onclick="exportarPDF()">📄 PDF</button>
+      <button class="btn-pdf-aba" style="background:#217346;" onclick="exportarExcel()">📊 Excel</button>
+    </div>`);
   } catch(e) {
     console.error(e);
     cont.innerHTML = `<div class="vazio"><div class="ico">⚠️</div><p>Erro ao renderizar relatório: ${escHtml(e.message)}</p></div>`;
@@ -3108,8 +3122,7 @@ window.exportarNutriTalhoes = function() {
   XLSX.utils.book_append_sheet(wb, planilha(
     (t, k, area) => area > 0 ? (d.porTalhaoPlan[t.id]?.[k]?.total || 0) / area : 0,
     { rotulo: 'Média (área total)', area: areaTot, valor: k => areaTot > 0 ? (d.plan[k]?.total || 0) / areaTot : 0 }), 'kg por ha planejado');
-  XLSX.writeFile(wb, `ConilonTech_Nutrientes_por_talhao_${new Date().toISOString().slice(0,10)}.xlsx`);
-  toast('📥 Excel por talhão exportado!');
+  salvarExcel(wb, `ConilonTech_Nutrientes_por_talhao_${new Date().toISOString().slice(0,10)}.xlsx`);
 };
 
 // ════════════════════════════════════════════════════
@@ -3520,7 +3533,7 @@ function _ptColeta(talhaoId, inicio, fim){
       if(!ap.feito) return;
       const d = ap.dataFeito || _dataPlanejadaAp(plano, ap);
       if(!dentro(d)) return;
-      adubs.push({data:d, modo:ap.modo||'', fase:ap.fase||'', mesAno:_planoMesAno(plano)||'', obs:ap.obsFeito||ap.obs||'',
+      adubs.push({data:d, modo:ap.modo||'', fase:ap.fase||'', mesAno:(ma=>ma?`${MESES[ma.mesIdx]}/${ma.ano}`:'')(_planoMesAno(plano)), obs:ap.obsFeito||ap.obs||'',
         produtos:(ap.produtos||[]).map(x=>({nome:x.produto, dose:x.dose, un:x.unidade})).filter(x=>x.nome)});
     });
   });
@@ -3609,69 +3622,210 @@ function renderPorTalhao(){
       if(fazs.length>1) blocos += `<div style="font-family:var(--font-display);font-weight:800;font-size:1.02rem;color:var(--v);margin:18px 0 0;padding-bottom:5px;border-bottom:2px solid var(--v);">🏡 ${escHtml(f)}</div>`;
       comAtiv.forEach(x=>{ blocos += _ptBloco(x.t, x.col); nComAtiv++; });
     });
-    corpo = `
+    const seletorModo = `<div class="pt-modo" style="margin-bottom:6px;">
+        <button class="${ptModo==='fazenda'?'ativo':''}" onclick="window.setPtModo('fazenda')">🏡 Por fazenda</button>
+        <button class="${ptModo==='talhoes'?'ativo':''}" onclick="window.setPtModo('talhoes')">📋 Talhão a talhão</button>
+      </div>`;
+    const cab = `
       <div class="secao-tit" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
         <span>📋 ${fazs.length>1?'Todas as fazendas':escHtml(fazs[0]||'')} <span style="font-weight:400;color:var(--c);font-size:.8rem;">· ${nComAtiv} talhõe${nComAtiv===1?'':'s'} com atividade · safra ${escHtml(safraLbl)}</span></span>
-      </div>
-      ${nComAtiv?blocos:'<div class="vazio"><div class="ico">🗂️</div><p>Nenhuma atividade realizada na safra selecionada.</p></div>'}`;
+      </div>`;
+    const vazio = '<div class="vazio"><div class="ico">🗂️</div><p>Nenhuma atividade realizada na safra selecionada.</p></div>';
+    corpo = seletorModo + cab + (nComAtiv ? (ptModo==='fazenda' ? _ptFazendaHtml(talhoesDisp, inicio, fim, fazs.length>1) : blocos) : vazio);
   }
   cont.innerHTML = filtros + corpo;
 }
 window.setPtTalhao = function(v){ ptTalhaoId = v; renderTab(); };
 window.setPtSafra = function(v){ ptSafra = Number(v); renderTab(); };
+window.setPtModo = function(v){ ptModo = v; renderTab(); };
 
-window.exportarPDF = function() {
+// Todos os manejos realizados nos talhões (uma lista só, em ordem de data), com o talhão em cada item.
+function _ptEventos(talhoesLista, inicio, fim){
+  const evs=[];
+  talhoesLista.forEach(t=>{
+    const {adubs,pulvs,drenchs}=_ptColeta(t.id, inicio, fim);
+    adubs.forEach(e=>evs.push({tipo:'adub', t, ...e}));
+    pulvs.forEach(e=>evs.push({tipo:'pulv', t, ...e}));
+    drenchs.forEach(e=>evs.push({tipo:'drench', t, ...e}));
+  });
+  return evs.sort((a,b)=>String(b.data).localeCompare(String(a.data)) || String(a.t.nome||a.t.id).localeCompare(String(b.t.nome||b.t.id),'pt',{numeric:true}));
+}
+// Visão "Por fazenda": cronológica (mais recente primeiro), agrupada por mês, cada manejo com o talhão.
+function _ptFazendaHtml(talhoesLista, inicio, fim, variasFaz){
+  const evs=_ptEventos(talhoesLista, inicio, fim);
+  const COR={adub:'#15803d', pulv:'#2563eb', drench:'#7c3aed'};
+  const NOME={adub:'🧪 Adubação', pulv:'💧 Pulverização', drench:'🌱 Drench'};
+  const chips=(arr,cor)=> arr.length?`<div class="phi-linha">${arr.map(pr=>`<span class="praga-prod-chip" style="color:${cor};">🧪 ${escHtml(pr.nome)}${pr.dose?` · ${escHtml(String(pr.dose))} ${escHtml(pr.un||'')}`:''}</span>`).join('')}</div>`:'';
+  const n={adub:0,pulv:0,drench:0}; evs.forEach(e=>n[e.tipo]++);
+  let html=`<div class="secao-sub" style="margin:4px 0 8px;">🧪 ${n.adub} adubaç${n.adub===1?'ão':'ões'} · 💧 ${n.pulv} pulverizaç${n.pulv===1?'ão':'ões'} · 🌱 ${n.drench} drench — mais recentes primeiro</div>`;
+  let mesAtual='';
+  evs.forEach(e=>{
+    const mes=String(e.data||'').slice(0,7);
+    if(mes!==mesAtual){ mesAtual=mes; const [a,m]=mes.split('-'); html+=`<div class="pt-mes">🗓️ ${m?MESES[parseInt(m)-1]+' / '+a:'Sem data'}</div>`; }
+    const cor=COR[e.tipo];
+    const tal=`<span class="pt-tal">📍 ${escHtml(e.t.nome||e.t.id)}${variasFaz?' · '+escHtml(e.t.fazenda||''):''}</span>`;
+    let det='';
+    if(e.tipo==='adub') det=`${(e.modo||e.fase)?`<div class="phi-modo">${e.modo?`⚙️ ${escHtml(e.modo)}`:''}${e.modo&&e.fase?' · ':''}${e.fase?escHtml(e.fase):''}</div>`:''}${chips(e.produtos,'#166534')}`;
+    else if(e.tipo==='pulv') det=`${e.etapas>1?`<div class="phi-modo" style="color:#92400e;">🔁 ${e.etapas} etapas · início ${e.dataIni?formatarData(e.dataIni):'—'}</div>`:''}${e.pragas&&e.pragas.length?`<div class="phi-linha">${e.pragas.map(pr=>`<span class="praga-prod-chip" style="background:#ede9fe;color:#6d28d9;border:none;">🐛 ${escHtml(pr)}</span>`).join(' ')}</div>`:''}${chips(e.produtos,'#1e40af')}${e.modo?`<div class="phi-modo">⚙️ ${escHtml(e.modo)}</div>`:''}`;
+    else det=`${e.alvos.length?`<div class="phi-linha">${e.alvos.map(a=>`<span class="praga-prod-chip" style="background:#f3e8ff;color:#7c3aed;border:none;">🎯 ${escHtml(a)}</span>`).join(' ')}</div>`:''}${chips(e.produtos,'#6d28d9')}`;
+    html+=`<div class="pulv-hist">${_ptItem(cor, e.data, `<div class="phi-modo" style="font-weight:700;color:${cor};">${tal}${NOME[e.tipo]}</div>${det}${e.obs?`<div class="phi-obs">💬 ${escHtml(e.obs)}</div>`:''}`)}</div>`;
+  });
+  return html;
+}
+// Linhas para o Excel da aba Por Talhão (um produto por linha).
+function _ptLinhasExcel(){
+  const faz=fazendaFiltro();
+  let lista=(faz?talhoes.filter(t=>t.fazenda===faz):talhoes);
+  if(ptTalhaoId) lista=lista.filter(t=>t.id===ptTalhaoId);
+  const {inicio, fim} = ptSafra!=null ? safraRange(ptSafra) : {inicio:'2000-01-01', fim:'2999-12-31'};
+  const TIPO={adub:'Adubação', pulv:'Pulverização', drench:'Drench'};
+  const rows=[['Data','Fazenda','Talhão','Área (ha)','Manejo','Modo / Fase','Pragas / Alvos','Produto','Dose','Unidade','Observação']];
+  _ptEventos(lista, inicio, fim).reverse().forEach(e=>{
+    const modo=[e.modo, e.fase].filter(Boolean).join(' · ');
+    const alvos=(e.pragas||e.alvos||[]).join(', ');
+    const base=[e.data?formatarData(e.data):'', e.t.fazenda||'', e.t.nome||e.t.id, parseDose(e.t.area)||'', TIPO[e.tipo], modo, alvos];
+    const prods=e.produtos&&e.produtos.length?e.produtos:[{nome:'',dose:'',un:''}];
+    prods.forEach(p=>{ const d=parseDose(p.dose); rows.push([...base, p.nome||'', d||p.dose||'', p.un||'', e.obs||'']); });
+  });
+  return rows;
+}
+
+// ════════════════════════════════════════════════════
+// EXPORTAR (botões no topo de cada aba)
+// Navegador: PDF = window.print(); Excel = download. App (Capacitor): a WebView não
+// imprime nem baixa blobs, então gera o arquivo e abre o compartilhamento nativo.
+// ════════════════════════════════════════════════════
+function carregarHtml2pdf(){
+  return new Promise((resolve,reject)=>{
+    if(window.html2pdf) return resolve(window.html2pdf);
+    const s=document.createElement('script');
+    s.src='https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
+    s.onload=()=>resolve(window.html2pdf); s.onerror=()=>reject(new Error('cdn')); document.head.appendChild(s);
+  });
+}
+function capPlugin(nome){
+  const c=window.Capacitor; if(!c) return null;
+  if(c.Plugins && c.Plugins[nome]) return c.Plugins[nome];
+  if(typeof c.registerPlugin==='function'){ try{ return c.registerPlugin(nome); }catch(e){} }
+  return null;
+}
+function blobParaBase64(blob){
+  return new Promise((resolve,reject)=>{ const r=new FileReader(); r.onerror=()=>reject(new Error('leitura')); r.onload=()=>resolve(String(r.result).split(',')[1]||''); r.readAsDataURL(blob); });
+}
+function foiCancelado(e){ return !!(e && (e.name==='AbortError' || /cancel|abort/i.test(e.message||''))); }
+// Entrega um arquivo gerado: compartilhamento nativo (app) → Web Share → download.
+async function entregarArquivo(blob, nome, titulo){
+  const Fs=capPlugin('Filesystem'), Sh=capPlugin('Share');
+  if(Fs && Sh){
+    try{
+      const b64=await blobParaBase64(blob);
+      const esc=await Fs.writeFile({ path:nome, data:b64, directory:'CACHE', recursive:true });
+      await Sh.share({ title:titulo, url:esc.uri, dialogTitle:titulo });
+      return;
+    }catch(e){ if(foiCancelado(e)) return; }
+  }
+  if(window.Capacitor && navigator.share){
+    const file=new File([blob],nome,{type:blob.type});
+    if(!navigator.canShare || navigator.canShare({files:[file]})){
+      try{ await navigator.share({files:[file],title:titulo}); return; }catch(e){ if(foiCancelado(e)) return; }
+    }
+  }
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a'); a.href=url; a.download=nome; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),15000);
+}
+function salvarExcel(wb, nome){
+  if(!window.Capacitor){ XLSX.writeFile(wb, nome); toast('📊 Excel exportado!'); return; }
+  const buf=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+  entregarArquivo(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}), nome, 'Relatório de Gestão')
+    .catch(e=>toast('❌ Erro ao exportar: '+(e&&e.message||e)));
+}
+function _nomeArq(ext){
+  const tab=(LABEL_ABA[tabAtual]||tabAtual).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w]+/g,'_');
+  return `ConilonTech_${tab}_${new Date().toISOString().slice(0,10)}.${ext}`;
+}
+// Cópia do conteúdo da aba pronta para impressão: sem a barra de exportar,
+// selects viram texto e gráficos (canvas) viram imagem.
+function _conteudoParaPDF(cont){
+  const clone=cont.cloneNode(true);
+  clone.querySelectorAll('.aba-export, .pt-modo, .nutri-view-btn').forEach(el=>el.remove());
+  const selsOrig=cont.querySelectorAll('select'), selsClone=clone.querySelectorAll('select');
+  selsClone.forEach((sel,i)=>{ const o=selsOrig[i]; const sp=document.createElement('strong'); sp.textContent=o&&o.selectedOptions[0]?o.selectedOptions[0].textContent:''; sel.replaceWith(sp); });
+  const cvOrig=cont.querySelectorAll('canvas'), cvClone=clone.querySelectorAll('canvas');
+  cvClone.forEach((cv,i)=>{ try{ const img=document.createElement('img'); img.src=cvOrig[i].toDataURL('image/png'); img.style.maxWidth='100%'; cv.replaceWith(img); }catch(e){} });
+  return clone.innerHTML;
+}
+
+window.exportarPDF = async function() {
   const cont = document.getElementById('tabContent');
   if (!cont.innerHTML) { toast('⚠️ Aguarde os dados carregarem.'); return; }
-  const labelTab = {geral:'Visão Geral', produtividade:'Produtividade', pulverizacoes:'Pulverizações', estoque:'Estoque', adubacao:'Adubação', compras:'Compras Planejadas', nutrientes:'Nutrientes Aplicados', calendario:'Calendário de Pendências', talhao:'Histórico por Talhão'}[tabAtual] || tabAtual;
+  const labelTab = LABEL_ABA[tabAtual] || tabAtual;
   const {label: lblPeriodo} = periodoFiltro();
   const faz = fazendaFiltro() || 'Todas as fazendas';
-  const html = `<div style="font-family:Arial,sans-serif;max-width:780px;margin:0 auto;padding:24px;color:#111;">
+  const html = `<div style="font-family:Arial,sans-serif;max-width:780px;margin:0 auto;padding:24px;color:#111;background:#fff;">
     <div style="border-bottom:3px solid var(--v);padding-bottom:14px;margin-bottom:20px;">
       <div style="font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--t4);margin-bottom:4px;">Conilon Tech · Relatório de Gestão</div>
       <div style="font-size:22px;font-weight:900;color:var(--ve);">${escHtml(labelTab)}</div>
-      <div style="font-size:12px;color:#374151;margin-top:5px;">📅 ${escHtml(lblPeriodo)} · 🏡 ${escHtml(faz)}</div>
+      <div style="font-size:12px;color:#374151;margin-top:5px;">${tabAtual==='talhao'?'':`📅 ${escHtml(lblPeriodo)} · `}🏡 ${escHtml(faz)}</div>
     </div>
-    ${cont.innerHTML}
+    ${_conteudoParaPDF(cont)}
     <div style="margin-top:20px;font-size:10px;color:var(--t4);text-align:right;border-top:1px solid var(--bd-l);padding-top:10px;">
       Gerado em ${new Date().toLocaleString('pt-BR')} por ${escHtml(usuarioAtual.email)} · ConilonTech
     </div>
   </div>`;
-  document.getElementById('area-impressao').innerHTML = html;
-  setTimeout(() => window.print(), 120);
+  const area = document.getElementById('area-impressao');
+  area.innerHTML = html;
+  if (!window.Capacitor) { setTimeout(() => window.print(), 120); return; }
+  toast('⏳ Gerando PDF…');
+  let lib; try { lib = await carregarHtml2pdf(); } catch(e) { toast('❌ Sem internet para gerar o PDF agora.'); return; }
+  area.style.cssText = 'display:block;position:fixed;left:-10000px;top:0;width:794px;background:#fff;';
+  try {
+    const blob = await lib().set({margin:[8,8,8,8],image:{type:'jpeg',quality:0.95},html2canvas:{scale:2,backgroundColor:'#ffffff',windowWidth:794,useCORS:true},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy']}}).from(area.firstElementChild||area).outputPdf('blob');
+    await entregarArquivo(blob, _nomeArq('pdf'), 'Relatório de Gestão');
+  } catch(e) {
+    if (!foiCancelado(e)) toast('❌ Erro ao gerar PDF: '+(e&&e.message||e));
+  } finally { area.style.cssText = ''; }
 };
 
 window.exportarExcel = function() {
   const cont = document.getElementById('tabContent');
   const wb = XLSX.utils.book_new();
-  const labelTab = {geral:'Geral',produtividade:'Produtividade',pulverizacoes:'Pulverizacoes',estoque:'Estoque',adubacao:'Adubacao',compras:'Compras',nutrientes:'Nutrientes',calendario:'Calendario'}[tabAtual] || tabAtual;
+  if (tabAtual === 'talhao') {
+    const rows = _ptLinhasExcel();
+    if (rows.length <= 1) { toast('⚠️ Nenhum manejo realizado para exportar.'); return; }
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+    ws['!cols'] = [{wch:11},{wch:20},{wch:18},{wch:9},{wch:13},{wch:20},{wch:24},{wch:32},{wch:9},{wch:8},{wch:30}];
+    XLSX.utils.book_append_sheet(wb, ws, 'Manejos');
+    salvarExcel(wb, _nomeArq('xlsx'));
+    return;
+  }
   const tables = cont.querySelectorAll('table');
   tables.forEach((tbl, i) => {
     const ws = XLSX.utils.table_to_sheet(tbl);
-    const nome = (tables.length > 1 ? `Tabela_${i+1}` : labelTab).slice(0,31);
+    const titulo = tbl.closest('.secao')?.querySelector('.secao-tit')?.textContent?.replace(/[^\p{L}\p{N}\s]/gu,'').trim();
+    let nome = (titulo || `Tabela ${i+1}`).replace(/[\\\/?*\[\]:]/g,'').slice(0,28) || `Tabela ${i+1}`;
+    while (wb.SheetNames.includes(nome)) nome = nome.slice(0,25) + '_' + (i+1);
     XLSX.utils.book_append_sheet(wb, ws, nome);
   });
-  if (!tables.length) {
-    const secoes = cont.querySelectorAll('.secao');
-    let idx = 1;
-    secoes.forEach(sec => {
-      const rankItems = sec.querySelectorAll('.rank-item');
-      if (!rankItems.length) return;
-      const titulo = (sec.querySelector('.secao-tit')?.textContent?.replace(/[^\w\s]/g,'').trim() || `Secao_${idx}`).slice(0,31);
-      const rows = [['#','Nome','Info','Valor']];
-      rankItems.forEach(item => rows.push([
-        item.querySelector('.rank-num')?.textContent?.trim() || '',
-        item.querySelector('.rank-nome')?.textContent?.trim() || '',
-        item.querySelector('.rank-meta')?.textContent?.trim() || '',
-        item.querySelector('.rank-valor')?.textContent?.trim() || ''
-      ]));
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), titulo);
-      idx++;
-    });
-  }
-  if (!wb.SheetNames.length) { toast('⚠️ Nenhum dado exportável nesta aba.'); return; }
-  XLSX.writeFile(wb, `ConilonTech_${labelTab}_${new Date().toISOString().slice(0,10)}.xlsx`);
-  toast('📊 Excel exportado!');
+  const secoes = cont.querySelectorAll('.secao');
+  let idx = 1;
+  secoes.forEach(sec => {
+    const rankItems = sec.querySelectorAll('.rank-item');
+    if (!rankItems.length) return;
+    let titulo = (sec.querySelector('.secao-tit')?.textContent?.replace(/[^\p{L}\p{N}\s]/gu,'').trim() || `Secao ${idx}`).slice(0,28);
+    while (wb.SheetNames.includes(titulo)) titulo = titulo.slice(0,25) + '_' + idx;
+    const rows = [['#','Nome','Info','Valor']];
+    rankItems.forEach(item => rows.push([
+      item.querySelector('.rank-num')?.textContent?.trim() || '',
+      item.querySelector('.rank-nome')?.textContent?.trim() || '',
+      item.querySelector('.rank-meta')?.textContent?.trim() || '',
+      item.querySelector('.rank-valor')?.textContent?.trim() || ''
+    ]));
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), titulo);
+    idx++;
+  });
+  if (!wb.SheetNames.length) { toast('⚠️ Nenhuma tabela exportável nesta aba — use o PDF.'); return; }
+  salvarExcel(wb, _nomeArq('xlsx'));
 };
 </script>
 </body>
