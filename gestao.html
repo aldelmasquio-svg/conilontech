@@ -2551,17 +2551,19 @@ window.verTalhoesDoProduto = function(pi) {
       const arr = porFaz[f].slice().sort((a, b) => (a.talhao || '').localeCompare(b.talhao || '', 'pt-BR', { numeric: true }));
       const subArea = arr.reduce((s, r) => s + parseDose(r.area), 0);
       const subQtd = arr.reduce((s, r) => s + (r.qtd || 0), 0);
-      return `<tr class="cpm-faz-row"><td colspan="4"><span class="faz-bullet" style="background:${corFazenda(f)};"></span>${escHtml(f)} <span class="cpm-faz-sub">${arr.length} talhão(ões) · ${fmt(subArea, 1)} ha · ${fmt(subQtd, 2)} ${escHtml(prod.unidade)}</span></td></tr>`
+      return `<tr class="cpm-faz-row"><td colspan="5"><span class="faz-bullet" style="background:${corFazenda(f)};"></span>${escHtml(f)} <span class="cpm-faz-sub">${arr.length} talhão(ões) · ${fmt(subArea, 1)} ha · ${fmt(subQtd, 2)} ${escHtml(prod.unidade)}</span></td></tr>`
         + arr.map(d => `<tr>
           <td>${escHtml(d.talhao)}</td>
+          <td style="white-space:nowrap;">${escHtml(d.meses || '')}</td>
           <td class="num">${fmt(d.area, 1)}</td>
           <td class="num">${fmt(d.doseHa, 2)} ${escHtml(d.unidade)}/ha</td>
           <td class="num"><strong>${fmt(d.qtd, 2)} ${escHtml(d.unidade)}</strong></td>
         </tr>`).join('');
     }).join('');
     body.innerHTML = `<div class="tbl-wrap"><table class="tbl"><thead><tr>
-        <th>Talhão</th><th class="num">Área (ha)</th><th class="num">Dose (/ha)</th><th class="num">Quantidade</th>
-      </tr></thead><tbody>${corpo}</tbody></table></div>`;
+        <th>Talhão</th><th>Mês do plano</th><th class="num">Área (ha)</th><th class="num">Dose (/ha)</th><th class="num">Quantidade</th>
+      </tr></thead><tbody>${corpo}</tbody></table></div>
+      <div class="secao-sub" style="margin-top:8px;">"Mês do plano" = mês em que essa adubação está cadastrada em <strong>Adubações</strong> (com a dose de cada mês entre parênteses quando há mais de um).</div>`;
   }
   document.getElementById('comprasModal').classList.add('open');
 };
@@ -2650,14 +2652,20 @@ function renderCompras() {
           totais[key].qtd += dose * area;
           // acumula dose por talhão sem misturar talhões distintos
           totais[key]._talhoes.set(t.id, (totais[key]._talhoes.get(t.id) || 0) + dose * area);
-          if (!porProdutoTalhao[key]) porProdutoTalhao[key] = { produto: p.produto, unidade: p.unidade, doseHa: 0, qtd: 0 };
+          if (!porProdutoTalhao[key]) porProdutoTalhao[key] = { produto: p.produto, unidade: p.unidade, doseHa: 0, qtd: 0, _meses: new Map() };
           porProdutoTalhao[key].doseHa += dose;
           porProdutoTalhao[key].qtd += dose * area;
+          // de qual mês de plano vem essa dose (mostrado no relatório, p/ conferir com Adubações)
+          const mk = plano.mesAno;
+          porProdutoTalhao[key]._meses.set(mk, (porProdutoTalhao[key]._meses.get(mk) || 0) + dose);
         });
       });
     });
     Object.values(porProdutoTalhao).forEach(item => {
-      detalhe.push({ fazenda: t.fazenda, talhao: t.nome || t.id, area, ...item });
+      const meses = [...item._meses.entries()].sort((a, b) => mesAnoKey(a[0]) - mesAnoKey(b[0]))
+        .map(([m, d]) => item._meses.size > 1 ? `${mesAnoAbrev(m)} (${fmt(d, 2)})` : mesAnoAbrev(m)).join(' · ');
+      delete item._meses;
+      detalhe.push({ fazenda: t.fazenda, talhao: t.nome || t.id, area, ...item, meses });
     });
   });
 
@@ -2710,13 +2718,14 @@ function renderCompras() {
     html += `<div class="secao">
       <div class="secao-tit">📋 Detalhamento por talhão</div>
       <div class="tbl-wrap"><table class="tbl"><thead><tr>
-        <th>Fazenda</th><th>Talhão</th><th class="num">Área (ha)</th><th>Produto</th><th class="num">Dose (/ha)</th><th class="num">Quantidade</th>
+        <th>Fazenda</th><th>Talhão</th><th class="num">Área (ha)</th><th>Produto</th><th>Mês do plano</th><th class="num">Dose (/ha)</th><th class="num">Quantidade</th>
       </tr></thead><tbody>
       ${detOrd.map(d => `<tr>
         <td><span class="faz-bullet" style="background:${corFazenda(d.fazenda)};"></span>${escHtml(d.fazenda || '—')}</td>
         <td>${escHtml(d.talhao)}</td>
         <td class="num">${fmt(d.area, 1)}</td>
         <td>${escHtml(d.produto)}</td>
+        <td>${escHtml(d.meses || '')}</td>
         <td class="num">${fmt(d.doseHa, 2)} ${escHtml(d.unidade)}/ha</td>
         <td class="num">${fmt(d.qtd, 2)} ${escHtml(d.unidade)}</td>
       </tr>`).join('')}
