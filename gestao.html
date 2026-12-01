@@ -54,9 +54,11 @@ body{font-family:var(--font-body);background:var(--bg);color:var(--t);min-height
 .filtro-sel:focus{border-color:var(--v);}
 .btn-pdf-aba{margin-left:auto;background:var(--v);color:white;border:none;border-radius:6px;padding:7px 11px;font-family:var(--font-display);font-weight:700;font-size:.75rem;cursor:pointer;text-transform:uppercase;letter-spacing:.04em;}
 .btn-pdf-aba:active{transform:scale(.97);}
-.aba-export{display:flex;gap:8px;justify-content:flex-end;align-items:center;margin:0 0 10px;}
+.aba-export{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center;margin:0 0 10px;}
 .aba-export .btn-pdf-aba{margin-left:0;}
-.aba-export-lbl{font-size:.72rem;color:var(--c);margin-right:auto;font-weight:600;}
+.aba-filtros{display:flex;gap:8px;flex-wrap:wrap;flex:1 1 220px;min-width:0;}
+.aba-filtros .filtro-sel{flex:1 1 150px;max-width:100%;}
+.aba-botoes{display:flex;gap:8px;margin-left:auto;}
 .pt-modo{display:inline-flex;border:1px solid var(--cb);border-radius:8px;overflow:hidden;}
 .pt-modo button{border:none;background:white;padding:7px 11px;font-size:.78rem;font-weight:700;color:var(--c);cursor:pointer;}
 .pt-modo button.ativo{background:var(--v);color:white;}
@@ -64,7 +66,7 @@ body{font-family:var(--font-body);background:var(--bg);color:var(--t);min-height
 .pt-tal{display:inline-block;font-size:.72rem;font-weight:800;background:var(--cl);color:var(--ve);border-radius:6px;padding:2px 7px;margin-right:6px;}
 
 /* TABS */
-.tabs-bar{display:flex;background:white;border-bottom:2px solid var(--cb);flex-shrink:0;overflow-x:auto;-webkit-overflow-scrolling:touch;position:sticky;top:100px;z-index:198;}
+.tabs-bar{display:flex;background:white;border-bottom:2px solid var(--cb);flex-shrink:0;overflow-x:auto;-webkit-overflow-scrolling:touch;position:sticky;top:54px;z-index:198;}
 .tab{flex:1;min-width:90px;padding:12px 8px;border:none;background:none;cursor:pointer;font-family:var(--font-display);font-weight:700;font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:var(--c);border-bottom:3px solid transparent;margin-bottom:-2px;transition:all .2s;white-space:nowrap;}
 .tab.ativa{color:var(--v);border-bottom-color:var(--v);}
 
@@ -356,28 +358,6 @@ body{font-family:var(--font-body);background:var(--bg);color:var(--t);min-height
 
 <div class="app-main" id="appContent" style="display:none;">
 
-  <!-- FILTROS GLOBAIS -->
-  <div class="filtros-bar">
-    <div class="filtro-grupo">
-      <span class="filtro-label">📅</span>
-      <select class="filtro-sel" id="selPeriodo" onchange="aplicarFiltros()">
-        <option value="mes_atual">Este mês</option>
-        <option value="mes_passado">Mês passado</option>
-        <option value="3meses" selected>Últimos 3 meses</option>
-        <option value="6meses">Últimos 6 meses</option>
-        <option value="12meses">Últimos 12 meses</option>
-        <option value="ano_atual">Este ano</option>
-        <option value="tudo">Todo o período</option>
-      </select>
-    </div>
-    <div class="filtro-grupo">
-      <span class="filtro-label">🏡</span>
-      <select class="filtro-sel" id="selFazenda" onchange="aplicarFiltros()">
-        <option value="">Todas</option>
-      </select>
-    </div>
-  </div>
-
   <!-- TABS -->
   <div class="tabs-bar">
     <button class="tab ativa" id="tabGeral" onclick="abrirTab('geral')">📊 Geral</button>
@@ -611,12 +591,15 @@ function temAcessoGestao() {
 }
 
 
+// Filtros de fazenda/período: ficam dentro de cada aba (barra do topo da aba), não mais fixos no cabeçalho.
+let filtroPeriodo = '3meses', filtroFazenda = '';
+const ABAS_COM_PERIODO = new Set(['geral','pulverizacoes','estoque','adubacao']);   // abas que usam periodoFiltro()
+const ABAS_SEM_FAZENDA = new Set(['drench']);                                     // Drench tem filtro de fazenda próprio
+const OPC_PERIODO = [['mes_atual','Este mês'],['mes_passado','Mês passado'],['3meses','Últimos 3 meses'],['6meses','Últimos 6 meses'],['12meses','Últimos 12 meses'],['ano_atual','Este ano'],['tudo','Todo o período']];
+window.setFiltroPeriodo = function(v){ filtroPeriodo = v; renderTab(); };
+window.setFiltroFazenda = function(v){ filtroFazenda = v; renderTab(); };
 function popularFazendas() {
-  const sel = document.getElementById('selFazenda');
-  const valAtual = sel.value;
-  sel.innerHTML = '<option value="">Todas</option>' +
-    fazendas.map(f => `<option value="${escAttr(f)}">${escHtml(f)}</option>`).join('');
-  if (valAtual && fazendas.includes(valAtual)) sel.value = valAtual;
+  if (filtroFazenda && !fazendas.includes(filtroFazenda)) filtroFazenda = '';
 }
 
 // ─── UTILS ───
@@ -651,7 +634,7 @@ function corFazenda(nome) {
 
 // Calcula intervalo do filtro de período
 function periodoFiltro() {
-  const sel = document.getElementById('selPeriodo')?.value || '3meses';
+  const sel = filtroPeriodo || '3meses';
   const hoje = new Date();
   const fim = hoje.toISOString().slice(0,10);
   let inicio;
@@ -677,7 +660,7 @@ function periodoFiltro() {
 }
 
 function fazendaFiltro() {
-  return document.getElementById('selFazenda')?.value || '';
+  return ABAS_SEM_FAZENDA.has(tabAtual) ? '' : filtroFazenda;
 }
 
 // Aplica filtros: retorna talhões/pulverizações/etc dentro dos filtros atuais
@@ -771,11 +754,20 @@ function renderTab() {
     else if (tabAtual === 'calendario') renderCalendario();
     else if (tabAtual === 'drench') renderDrench();
     else if (tabAtual === 'talhao') renderPorTalhao();
-    // Cada aba tem sua própria barra de exportação (PDF / Excel) no topo do conteúdo.
+    // Barra do topo de cada aba: filtros que valem para ela (fazenda / período) + exportar.
+    const fFaz = ABAS_SEM_FAZENDA.has(tabAtual) ? '' : `<select class="filtro-sel" onchange="setFiltroFazenda(this.value)" title="Fazenda">
+        <option value="">🏡 Todas as fazendas</option>
+        ${fazendas.map(f => `<option value="${escAttr(f)}"${f===filtroFazenda?' selected':''}>🏡 ${escHtml(f)}</option>`).join('')}
+      </select>`;
+    const fPer = !ABAS_COM_PERIODO.has(tabAtual) ? '' : `<select class="filtro-sel" onchange="setFiltroPeriodo(this.value)" title="Período">
+        ${OPC_PERIODO.map(([v,l]) => `<option value="${v}"${v===filtroPeriodo?' selected':''}>📅 ${l}</option>`).join('')}
+      </select>`;
     cont.insertAdjacentHTML('afterbegin', `<div class="aba-export">
-      <span class="aba-export-lbl">Exportar ${escHtml(LABEL_ABA[tabAtual] || '')}</span>
-      <button class="btn-pdf-aba" onclick="exportarPDF()">📄 PDF</button>
-      <button class="btn-pdf-aba" style="background:#217346;" onclick="exportarExcel()">📊 Excel</button>
+      <div class="aba-filtros">${fFaz}${fPer}</div>
+      <div class="aba-botoes">
+        <button class="btn-pdf-aba" onclick="exportarPDF()">📄 PDF</button>
+        <button class="btn-pdf-aba" style="background:#217346;" onclick="exportarExcel()">📊 Excel</button>
+      </div>
     </div>`);
   } catch(e) {
     console.error(e);
@@ -2594,7 +2586,7 @@ function renderCompras() {
 
   // Talhões disponíveis (respeita filtro global e filtro local de fazenda da aba)
   const faz = fazendaFiltro();
-  const fazEfetiva = faz || compraFazendaId;
+  const fazEfetiva = faz;   // fazenda escolhida na barra do topo da aba
   const fazendasBase = [...new Set((faz ? talhoes.filter(t => t.fazenda === faz) : talhoes).map(t => t.fazenda).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
   if (compraFazendaId && !fazendasBase.includes(compraFazendaId)) compraFazendaId = '';
   const talhoesBase = (fazEfetiva ? talhoes.filter(t => t.fazenda === fazEfetiva) : talhoes)
@@ -2606,13 +2598,6 @@ function renderCompras() {
 
   // Barra de filtros do relatório
   let html = `<div class="secao" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-    ${!faz && fazendasBase.length > 1 ? `<div class="filtro-grupo">
-      <span class="filtro-label">🏡 Fazenda</span>
-      <select class="filtro-sel" id="selCompraFazenda" onchange="window.setCompraFazenda(this.value)">
-        <option value="">Todas</option>
-        ${fazendasBase.map(f => `<option value="${escAttr(f)}"${f === compraFazendaId ? ' selected' : ''}>${escHtml(f)}</option>`).join('')}
-      </select>
-    </div>` : ''}
     <div class="filtro-grupo">
       <span class="filtro-label">🌱 Talhão</span>
       <select class="filtro-sel" id="selCompraTalhao" onchange="window.setCompraTalhao(this.value)">
@@ -3794,7 +3779,7 @@ window.exportarPDF = async function() {
     <div style="border-bottom:3px solid var(--v);padding-bottom:14px;margin-bottom:20px;">
       <div style="font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--t4);margin-bottom:4px;">Conilon Tech · Relatório de Gestão</div>
       <div style="font-size:22px;font-weight:900;color:var(--ve);">${escHtml(labelTab)}</div>
-      <div style="font-size:12px;color:#374151;margin-top:5px;">${tabAtual==='talhao'?'':`📅 ${escHtml(lblPeriodo)} · `}🏡 ${escHtml(faz)}</div>
+      <div style="font-size:12px;color:#374151;margin-top:5px;">${ABAS_COM_PERIODO.has(tabAtual)?`📅 ${escHtml(lblPeriodo)} · `:''}🏡 ${escHtml(faz)}</div>
     </div>
     ${_conteudoParaPDF(cont)}
     <div style="margin-top:20px;font-size:10px;color:var(--t4);text-align:right;border-top:1px solid var(--bd-l);padding-top:10px;">
