@@ -105,3 +105,73 @@
     R[m] = lista.map(([t, itens]) => [t, itens]).concat(m === 'dh' ? [] : (R[m] || []).filter(s => !novos.has(s[0].replace('★ ', '').toLowerCase())));
   });
 })();
+
+// Criminologia na ordem do edital de Polícia Civil (print "Criminologia do Zero", Prof. Diego Pureza).
+// Os assuntos que mais caem ficam DENTRO dos tópicos do edital (sem categoria à parte).
+(function () {
+  const D = window.PCMG; const R = D.resumos; const mt = D.materias.find(x => x.id === 'crim');
+  const G = [
+    ['Conceito, objeto, método, sistema e funções da criminologia', ['Conceito, objeto, método, sistema e funções', 'Relacionar Criminologia × Dogmática Penal × Política Criminal', 'Controle social formal e informal']],
+    ['Fundamentos históricos e filosóficos da criminologia', ['Escola Clássica e Escola Positivista']],
+    ['Teorias sociológicas (macrossociologia)', ['Teoria estrutural-funcionalista da anomia', 'Associação diferencial', 'Escola de Chicago (ecologia criminal)', 'Criminologia crítica e radical', 'Outras teorias: etiquetamento (labelling), subcultura delinquente e janelas quebradas']],
+    ['Vitimologia', ['Vitimologia: vitimização primária, secundária e terciária']],
+    ['Criminologia no Estado Democrático de Direito', ['Modelos de reação ao delito', 'Prevenção primária, secundária e terciária', 'Teorias legitimadoras da pena']],
+    ['Estatística criminal (criminologia em cifras-cores)', ['Cifras da criminalidade (negra, dourada, amarela, cinza, verde)']],
+    ['Temas controvertidos da criminologia', ['Política criminal: Tolerância Zero, Direito Penal do Inimigo, atuarial, Direito Penal Mínimo, abolicionismo']]
+  ];
+  mt.grupos = G; mt.topicos = G.flatMap(g => g[1]);
+  const N = [
+    ['Conceito, objeto, método, sistema e funções', [
+      'Conceito: ciência EMPÍRICA e INTERDISCIPLINAR (ciência do "ser") que estuda o crime, o criminoso, a vítima e o controle social (García-Pablos de Molina).',
+      'Objeto (4 elementos): delito, delinquente, vítima e controle social. A Escola Clássica olhava o crime; a Positivista, o criminoso; vítima e controle social entraram depois (vitimologia e labelling).',
+      'Método: EMPÍRICO e INDUTIVO (observa a realidade e tira conclusões) e interdisciplinar. O Direito Penal usa método normativo e dedutivo (dever-ser).',
+      'Sistema e funções: produzir um diagnóstico científico do crime para orientar sua prevenção, a intervenção no infrator e a avaliação das respostas do Estado. É saber científico, mas não exato: as conclusões são prováveis, não absolutas.']],
+    ['Relacionar Criminologia × Dogmática Penal × Política Criminal', [
+      'Criminologia: o SER — dados empíricos sobre crime, criminoso, vítima e controle social.',
+      'Política Criminal: a PONTE — transforma o conhecimento da criminologia em estratégias e propostas de mudança da lei e das instituições.',
+      'Dogmática (Direito Penal): o DEVER-SER — interpreta e aplica as normas penais.',
+      'As três formam a "ciência conjunta (total) do Direito Penal" (Von Liszt). Caiu na PCMG 2025 (Q70): a FGV descreve a função e você aponta qual das três é.']],
+    ['Controle social formal e informal', [
+      'Controle social: conjunto de mecanismos que levam as pessoas a seguir as normas da comunidade.',
+      'INFORMAL: família, escola, igreja, trabalho, vizinhança, opinião pública. Atua primeiro e de forma mais eficaz e contínua.',
+      'FORMAL: instâncias do Estado — Polícia (1ª seleção), Ministério Público (2ª) e Judiciário/prisão (3ª). Entra quando o informal falha; é seletivo e estigmatizante.',
+      'Pegadinha: o controle formal não é o mais eficaz; ele é subsidiário ao informal.']],
+    ['Outras teorias: etiquetamento (labelling), subcultura delinquente e janelas quebradas', [
+      'Etiquetamento / labelling approach / reação social (Becker, Lemert, Goffman, anos 1960 — teoria do CONFLITO): o crime não é qualidade do ato, é um RÓTULO atribuído pelo controle social; o sistema é seletivo.',
+      'Lemert: desviação primária (o ato inicial) e desviação secundária (a pessoa assume o rótulo e passa a agir conforme ele). Goffman: estigma e instituições totais. Política dos 4 Ds: descriminalização, diversão, devido processo e desinstitucionalização.',
+      'Subcultura delinquente (Albert Cohen, "Delinquent Boys", 1955 — consenso): jovens de classe baixa, frustrados, formam grupos com valores próprios, opostos aos da classe média; delinquência não utilitária, maliciosa e negativista.',
+      'Janelas quebradas (Wilson e Kelling, 1982; experimento de Zimbardo, 1969): desordem não reparada sinaliza abandono e atrai crimes maiores. É a base da Tolerância Zero de Nova York.']],
+    ['Vitimologia: vitimização primária, secundária e terciária', [
+      'Origem: Benjamin Mendelsohn (considerado o pai da vitimologia) e Hans von Hentig ("O criminoso e sua vítima", 1948). A vítima passa de mero objeto a sujeito com papel no fato.',
+      'Vitimização PRIMÁRIA: os danos do próprio crime. SECUNDÁRIA (sobrevitimização): sofrimento causado pelas instâncias formais — polícia, perícia, Judiciário (ex.: depoimentos repetidos, desrespeito). TERCIÁRIA: abandono ou estigma pela família, grupo social ou pelo próprio Estado.',
+      'Mendelsohn classifica as vítimas pela participação: completamente inocente (ideal); de culpa menor (por ignorância); tão culpada quanto o infrator (voluntária); mais culpada que o infrator (provocadora); unicamente culpada.',
+      'Leis contra a revitimização: depoimento especial de criança e adolescente (Lei 13.431/2017); Lei 14.245/2021 (Mariana Ferrer); violência institucional como crime (art. 15-A da Lei 13.869/2019, incluído pela Lei 14.321/2022).']],
+    ['Modelos de reação ao delito', [
+      'DISSUASÓRIO (clássico): resposta pelo castigo; a pena intimida e retribui. Foco no Estado e no infrator; a vítima fica de fora.',
+      'RESSOCIALIZADOR: intervém na pessoa do infrator para reinseri-lo na sociedade (LEP, art. 1º). Foco no condenado.',
+      'RESTAURADOR / INTEGRADOR (justiça restaurativa): busca reparar o dano e reconciliar infrator, vítima e comunidade. Exemplos: composição civil e transação da Lei 9.099/95, reparação no ANPP (CPP, art. 28-A), Resolução 225/2016 do CNJ.',
+      'Pegadinha: o modelo que valoriza a VÍTIMA e a reparação é o restaurador, não o ressocializador.']],
+    ['Prevenção primária, secundária e terciária', [
+      'PRIMÁRIA: ataca as CAUSAS do crime, a médio e longo prazo, para toda a população: educação, saúde, moradia, emprego, saneamento, lazer.',
+      'SECUNDÁRIA: atua ONDE e QUANDO o crime aparece — grupos e áreas de risco: policiamento, iluminação, urbanismo, programas para jovens em risco (prevenção situacional).',
+      'TERCIÁRIA: voltada ao PRESO/condenado, para evitar a REINCIDÊNCIA; é tardia, parcial e punitiva.',
+      'Caiu na PCMG 2025 (Q69). A FGV descreve uma ação e pergunta o tipo de prevenção.']],
+    ['Teorias legitimadoras da pena', [
+      'ABSOLUTAS (retributivas — Kant, Hegel): a pena é castigo pelo mal praticado; pune-se porque pecou ("punitur quia peccatum est").',
+      'RELATIVAS (preventivas — "punitur ne peccetur"): GERAL NEGATIVA = intimidar a sociedade (Feuerbach, coação psicológica); GERAL POSITIVA = reafirmar a vigência da norma e a confiança no Direito (Welzel, Jakobs); ESPECIAL NEGATIVA = neutralizar o infrator; ESPECIAL POSITIVA = ressocializar o infrator (Von Liszt).',
+      'MISTAS / ECLÉTICAS (unificadoras): retribuição + prevenção. É a do Código Penal brasileiro: pena "necessária e suficiente para reprovação e prevenção do crime" (art. 59). Roxin: teoria dialética unificadora.',
+      'Teoria AGNÓSTICA (Zaffaroni): nega que a pena cumpra essas funções declaradas; o abolicionismo propõe acabar com o sistema penal.']],
+    ['Cifras da criminalidade (negra, dourada, amarela, cinza, verde)', [
+      'Estatística criminal: criminalidade REAL (tudo o que ocorre) × criminalidade REVELADA/REGISTRADA (o que chega ao Estado). A diferença é a cifra negra; pesquisas de vitimização ajudam a medi-la.',
+      'NEGRA (oculta): crimes que não chegam ao conhecimento do Estado ou não são punidos. DOURADA: crimes dos poderosos (colarinho branco, contra a ordem econômica e tributária).',
+      'AMARELA: crimes de funcionários públicos com violência (ex.: abuso policial) que a vítima não denuncia por medo de represália — caiu na PCMG 2025 (Q66). CINZA: ocorrências registradas que não viram processo (resolvidas na delegacia, conciliação, desistência).',
+      'VERDE: crimes ambientais que não chegam ao conhecimento do Estado. ROSA: crimes de homofobia/transfobia não registrados.']],
+    ['Política criminal: Tolerância Zero, Direito Penal do Inimigo, atuarial, Direito Penal Mínimo, abolicionismo', [
+      'TOLERÂNCIA ZERO: Nova York, anos 1990 (Giuliani e Bratton), baseada nas janelas quebradas: repressão rigorosa às pequenas infrações. Ligada ao Movimento Lei e Ordem.',
+      'DIREITO PENAL DO INIMIGO: Günther JAKOBS (não Roxin). O "inimigo" não é tratado como cidadão: punição antecipada de atos preparatórios, penas desproporcionais e menos garantias. É o Direito Penal de 3ª velocidade (Silva Sánchez).',
+      'POLÍTICA ATUARIAL (nova penologia, Feeley e Simon): gestão de riscos por cálculo estatístico; classifica grupos perigosos e busca incapacitá-los, sem preocupação com ressocializar.',
+      'DIREITO PENAL MÍNIMO (Ferrajoli, garantismo): intervenção mínima, Direito Penal como ultima ratio, máximo de garantias. ABOLICIONISMO (Hulsman, Christie, Mathiesen): extinguir o sistema penal e resolver conflitos por outras vias. Caiu na PCMG 2025 (Q68).']]
+  ];
+  const nomes = new Set(N.map(x => x[0]));
+  R.crim = R.crim.filter(x => !nomes.has(x[0])).concat(N);
+})();

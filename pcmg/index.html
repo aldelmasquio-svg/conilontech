@@ -105,6 +105,7 @@ select, input[type=date], input[type=text], input[type=url], textarea { border: 
 .ms.ok { background: #1d5fd1; border-color: #1d5fd1; color: #fff }
 .ms.ok small { color: #dbe6fb }
 .ms.ok .qbar span { background: #fff }
+.grp { margin: 14px 0 2px; padding-top: 10px; border-top: 2px solid var(--ink, #111); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em }
 .simlist { margin: 0; padding-left: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px }
 .simlist li { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 14px }
 .simlist li .btn { display: block; margin-top: 8px }
@@ -718,7 +719,7 @@ function vMateria() {
   return `<div class="stack"><button class="crumb" data-act="voltar" data-n="materias">‹ Matérias</button>
     <div><div class="eyebrow">${m.q} questões no edital passado</div><h2>${esc(m.nome)}</h2></div>
     ${como ? `<section class="panel"><h3 style="margin:0 0 6px">Como cai na FGV</h3><p class="meta" style="margin:0">${esc(como[1][0])}</p></section>` : ''}
-    <section class="panel"><h3 style="margin:0 0 6px">Tópicos</h3><div class="list" style="padding:0">${l.map((t, i) => { const s = stTop(m.id, t); return `<button class="li" data-act="abrirtop" data-m="${m.id}" data-t="${esc(t)}"><span class="dot2 s${s}" aria-label="${['não comecei', 'estudando', 'concluído'][s]}"></span><div style="flex:1;min-width:0"><div class="t">${i + 1}. ${esc(t)}</div></div><span>›</span></button>`; }).join('')}</div></section></div>`;
+    <section class="panel"><h3 style="margin:0 0 6px">Tópicos</h3>${(m.grupos || [[null, l]]).map(([gt, ts]) => `${gt ? `<div class="grp">${esc(gt)}</div>` : ''}<div class="list" style="padding:0">${ts.map(t => { const i = l.indexOf(t); const s = stTop(m.id, t); return `<button class="li" data-act="abrirtop" data-m="${m.id}" data-t="${esc(t)}"><span class="dot2 s${s}" aria-label="${['não comecei', 'estudando', 'concluído'][s]}"></span><div style="flex:1;min-width:0"><div class="t">${i + 1}. ${esc(t)}</div></div><span>›</span></button>`; }).join('')}</div>`).join('')}</section></div>`;
 }
 const SECS = ['Aula', 'Teoria', 'Questões', 'Flashcards', 'Mapa'];
 function secoesDoTopico(m, t) {
