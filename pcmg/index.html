@@ -106,6 +106,10 @@ select, input[type=date], input[type=text], input[type=url], textarea { border: 
 .ms.ok small { color: #dbe6fb }
 .ms.ok .qbar span { background: #fff }
 .grp { margin: 14px 0 2px; padding-top: 10px; border-top: 2px solid var(--ink, #111); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em }
+.ses-m { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px }
+.ses-l { margin: 6px 0 0; padding-left: 0; list-style: none; display: grid; gap: 6px; font-size: 14px }
+.ses-l li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.ses-hoje { border-color: #2e9e5b; box-shadow: inset 3px 0 0 #2e9e5b }
 .simlist { margin: 0; padding-left: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px }
 .simlist li { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 14px }
 .simlist li .btn { display: block; margin-top: 8px }
@@ -432,7 +436,7 @@ function materiasBase() { const set = new Set(); Object.values(S.hist || {}).for
 function cardsDevidos(m) { const h = HOJE(); return D.flash.filter(f => cardEstudado(f) && (!m || f.m === m) && (!S.cards[f.id] || S.cards[f.id].due <= h)); }
 
 // ---------- roteamento ----------
-const VIEWS = { hoje: vHoje, cronograma: vCrono, materias: vMaterias, questoes: vQuestoes, quiz: vQuiz, resumos: vResumos, treinar: vTreinar, mais: vMais, flashcards: vFlash, simulados: vSim, leiseca: vLei, desempenho: vDes };
+const VIEWS = { hoje: vHoje, cronograma: vCrono, materias: vMaterias, questoes: vQuestoes, quiz: vQuiz, resumos: vResumos, sessoes: vSessoes, treinar: vTreinar, mais: vMais, flashcards: vFlash, simulados: vSim, leiseca: vLei, desempenho: vDes };
 let UI = { mat: 'port', qMat: '', qOrig: '', qErr: false, qIdx: 0, qLista: null, fMat: '', fVerso: false, fIdx: 0, sim: null, semanas: 8 };
 function rota() { const h = (location.hash || '#hoje').slice(1); return VIEWS[h] ? h : 'hoje'; }
 function render() {
@@ -472,7 +476,7 @@ function sessaoHoje(at, h) {
     <div class="qbar" style="margin:8px 0 4px"><span style="width:${n / BLOCOS.length * 100}%"></span></div>
     ${S.timer ? '' : `<button class="btn pri" style="width:100%;margin:8px 0" data-act="estudar" data-m="${at.m}">▶ Iniciar cronômetro da sessão</button>`}
     ${BLOCOS.map(([t, min], i) => `<div class="blk ${feito(i) ? 'done' : ''}"><button class="chk ${feito(i) ? 'on' : ''}" data-act="bloco" data-m="${at.m}" data-k="${i}" aria-label="Marcar ${t}">${feito(i) ? '✓' : ''}</button><div style="min-width:0"><div class="t"><span class="meta" style="margin-right:6px">${min} min</span>${t}</div><div class="s">${esc(sub[i])}</div></div><div>${acao[i]}</div></div>`).join('')}
-    <div class="row" style="border-top:1px solid var(--line);padding-top:10px;margin-top:4px;justify-content:space-between"><span><b>Tempo estudado hoje:</b> <span id="kTempo">${hm(tempoHoje())}</span></span></div>
+    <div class="row" style="border-top:1px solid var(--line);padding-top:10px;margin-top:4px;justify-content:space-between"><span><b>Tempo estudado hoje:</b> <span id="kTempo">${hm(tempoHoje())}</span></span><a href="#sessoes" style="color:inherit;font-size:14px">Sessões anteriores ›</a></div>
     <details class="onde"><summary>Onde parei</summary><input type="text" id="onde" value="${esc(S.onde[chaveOnde()] || '')}" placeholder="Ex.: aula 3, min 20"></details>
     <button class="btn pri" data-act="concluir" style="width:100%">✓ Concluí este tópico → próximo tópico de ${esc(mt.curto)}</button><p class="meta" style="margin:6px 0 0;text-align:center">A matéria do dia não muda. Se sobrar tempo, siga para a próxima aula da mesma matéria.</p></section>`;
 }
@@ -507,6 +511,7 @@ function vTreinar() {
 function vMais() {
   const item = (href, t, s) => `<a href="${href}" class="li"><div><div class="t">${t}</div><div class="meta">${s}</div></div><span>›</span></a>`;
   return `<h2>Mais</h2><div class="panel list">
+    ${item('#sessoes', 'Sessões de estudo', 'Cada dia: aula, tópicos, questões e resumos. Anexe o resumo que ficou para trás')}
     ${item('#cronograma', 'Cronograma', 'A ordem das matérias e dos tópicos')}
     ${item('#resumos', 'Meus resumos', 'Fotos dos mini resumos, resumões e mapas mentais')}
     ${item('#leiseca', 'Lei seca', 'Links das leis compiladas')}
@@ -643,6 +648,33 @@ function resumaoPanel(h) {
   <div class="label">Foto do resumão</div>${blocoFotos('r', sab, '', 'resumão')}
   <div class="label" style="margin-top:10px">Meu mapa mental da semana (desenhado por mim)</div>${blocoFotos('mm', sab, '', '')}</div>`;
 }
+// ---------- SESSÕES: cada dia de estudo, para revisitar e anexar o que ficou para trás ----------
+function vSessoes() {
+  const h = HOJE(); const dias = [];
+  for (let d = h; d >= S.inicio; d = addDias(d, -1)) dias.push(d);
+  const cards = dias.map(d => {
+    const dia = diaDe(d); const wd = parse(d).getDay();
+    const conc = S.hist[d] || []; const tempo = S.sess.filter(x => x.d === d).reduce((a, x) => a + x.s, 0) + (S.timer && (S.timer.d || h) === d && d === h ? 0 : 0);
+    const mats = [...new Set(conc.map(x => x.m).concat(S.sess.filter(x => x.d === d).map(x => x.m), Object.keys(S.notas[d] || {}), dia.tipo === 'est' ? (dia.itens || []).map(x => x.m) : []))].filter(m => M[m]);
+    const log = Object.assign({}, ...Object.entries(S.resp).filter(([, r]) => r.d === d).map(([id, r]) => ({ [id]: r.ok })), (S.qlog || {})[d] || {});
+    const nq = Object.keys(log).length, ac = Object.values(log).filter(Boolean).length;
+    const titulo = `${DIAS[wd]} ${br(d)}${d === h ? ' · hoje' : ''}`;
+    if (wd === 0) return `<div class="panel"><h3>${titulo} · Resumão</h3><p class="meta" style="margin:0 0 8px">Domingo: resumão da semana e mapa mental.</p><a class="btn sm" href="#resumos">Abrir resumão da semana</a></div>`;
+    const blocos = mats.map(m => {
+      const temas = conc.filter(x => x.m === m).map(x => x.tema);
+      const atual = d === h && atualItem().m === m ? atualItem().tema : null;
+      const lista = temas.map(t => `<li>✓ ${esc(t)} <button class="btn sm" data-act="abrirtop" data-m="${m}" data-t="${esc(t)}">Rever aula e teoria</button></li>`).join('') + (atual ? `<li>▶ ${esc(atual)} (em estudo) <button class="btn sm" data-act="abrirtop" data-m="${m}" data-t="${esc(atual)}">Abrir</button></li>` : '');
+      return `<div class="ses-m"><div class="row" style="justify-content:space-between"><b>${esc(M[m].nome)}</b>${temas.length ? `<button class="btn sm" data-act="qtema" data-m="${m}" data-d="${d}">Refazer questões destes tópicos</button>` : ''}</div>
+        ${lista ? `<ul class="ses-l">${lista}</ul>` : '<p class="meta" style="margin:4px 0">Nenhum tópico concluído neste dia.</p>'}
+        ${d < h && pendentes(m).length ? `<div class="row" style="margin-top:8px"><select id="sesT-${d}-${m}" aria-label="Tópico concluído neste dia" style="max-width:100%">${pendentes(m).map(t => `<option>${esc(t)}</option>`).join('')}</select><button class="btn sm" data-act="sesconc" data-m="${m}" data-d="${d}">Marcar como concluído neste dia</button></div>` : ''}
+        <div class="label" style="margin-top:8px">Mini resumo à mão deste dia</div>${blocoFotos('n', d, m, M[m].curto)}</div>`;
+    }).join('');
+    return `<div class="panel${d === h ? ' ses-hoje' : ''}"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${titulo}</h3><span class="meta">${tempo ? '⏱ ' + hm(tempo) + ' · ' : ''}${nq ? nq + ' questões · ' + ac + ' acertos' : 'sem questões registradas'}</span></div>
+      ${blocos || '<p class="meta" style="margin:8px 0 0">Nada registrado neste dia.</p>'}</div>`;
+  }).join('');
+  return `<h2>Sessões de estudo</h2><p class="sub">Um cartão por dia, do mais recente ao mais antigo. Reveja a aula e a teoria dos tópicos, refaça as questões e anexe o resumo à mão que ficou faltando, mesmo depois da meia-noite.</p><div class="stack">${cards}</div>`;
+}
+AFTER.sessoes = () => ligarNotas();
 function vResumos() {
   const datas = Object.keys(S.notas || {}).concat(Object.keys(S.resumao || {}), Object.keys(S.mapas || {})).sort().reverse();
   const h = HOJE(); const atual = semanaDe(h)[6];
@@ -820,14 +852,15 @@ function vQuestoes() {
   if (!q) return `<h2>Banco de questões</h2>${filtros}<div class="panel empty">${UI.qErr ? 'Nenhuma questão errada nesse filtro. Bom sinal.' : 'Nenhuma questão nesse filtro.'}</div>${nota}`;
   const r = UI.resposta;
   const alts = ordemAlts(q).map(i => { const t = q.a[i]; let cls = ''; if (r != null) { if (i === q.c) cls = 'certa'; else if (i === r) cls = 'errada'; } return `<button class="alt ${cls}" data-act="resp" data-i="${i}" ${r != null ? 'disabled' : ''}><span class="lt">${lt(q, i)}</span><span>${esc(t)}</span></button>`; }).join('');
-  if (UI.qFim && (UI.qModo === 'dia' || UI.qModo === 'erros')) {
+  if (UI.qFim && UI.qModo) {
     const okN = ids.filter(id => { const b = baseId(id); return S.resp[b] && S.resp[b].ok; }).length;
-    return `<h2>${UI.qModo === 'dia' ? 'Questões do dia' : 'Revisão de erros'}</h2><div class="panel" style="text-align:center"><h3>✓ Você respondeu as ${ids.length} questões${UI.qModo === 'dia' ? ' do que estudou hoje' : ''}</h3><p class="sub">${UI.qModo === 'dia' ? 'São todas as questões do banco sobre os tópicos que você já estudou. As que você errou voltam no caderno de erros, em outro formato.' : 'As que você errou de novo voltam amanhã.'}</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="qhoje">Voltar para Hoje</button><button class="btn" data-act="qrefazer">Refazer estas questões</button></div></div>`;
+    return `<h2>${UI.qModo === 'dia' ? 'Questões do dia' : UI.qModo === 'sessao' ? 'Revisão da sessão' : 'Revisão de erros'}</h2><div class="panel" style="text-align:center"><h3>✓ Você respondeu as ${ids.length} questões${UI.qModo === 'dia' ? ' do que estudou hoje' : ''}</h3><p class="sub">${UI.qModo === 'dia' ? 'São todas as questões do banco sobre os tópicos que você já estudou. As que você errou voltam no caderno de erros, em outro formato.' : 'As que você errou de novo voltam amanhã.'}</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="qhoje">Voltar para Hoje</button><button class="btn" data-act="qrefazer">Refazer estas questões</button></div></div>`;
   }
   const hist = S.resp[q.id];
   const blocoDia = UI.qDia ? `<div class="panel" style="margin-bottom:14px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><span><b>Questões do dia · ${esc(M[UI.qDia].curto)}</b> <span class="meta">${feitasDoDia(UI.qDia, HOJE())}/${ids.length} respondidas · só do que você estudou</span></span><button class="btn sm" data-act="qsair">Sair do bloco do dia</button></div>` : '';
+  const blocoSes = UI.qModo === 'sessao' ? `<div class="panel" style="margin-bottom:14px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><span><b>Revisão da sessão</b> <span class="meta">${ids.length} questão(ões) dos tópicos daquele dia</span></span><a class="btn sm" href="#sessoes" data-act="qsair">Voltar às sessões</a></div>` : '';
   const blocoErr = UI.qModo === 'erros' ? `<div class="panel" style="margin-bottom:14px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><span><b>Revisão de erros</b> <span class="meta">${ids.length} questão(ões): cada erro volta em outro formato + uma parecida</span></span><button class="btn sm" data-act="qsair">Sair</button></div>` : '';
-  return `<h2>${UI.qModo === 'dia' ? 'Questões do dia' : UI.qModo === 'erros' ? 'Revisão de erros' : 'Banco de questões'}</h2>${blocoDia}${blocoErr}${UI.qModo ? '' : filtros}
+  return `<h2>${UI.qModo === 'dia' ? 'Questões do dia' : UI.qModo === 'erros' ? 'Revisão de erros' : UI.qModo === 'sessao' ? 'Revisão da sessão' : 'Banco de questões'}</h2>${blocoDia}${blocoErr}${blocoSes}${UI.qModo ? '' : filtros}
   <div class="panel q"><div class="row" style="justify-content:space-between"><span>${chip(q.m)} ${tagQ(q)}</span><span class="meta">Questão ${UI.qIdx + 1} de ${ids.length}${hist ? ' · já respondida ' + hist.n + '×' : ''}</span></div>
   <div class="enun">${esc(q.e)}</div><div class="alts">${alts}</div>
   ${r != null ? `<div class="exp ${r === q.c ? '' : 'err'}"><b>${r === q.c ? 'Correta.' : 'Errada. Gabarito: ' + (q.ce ? q.a[q.c] : LETRAS[q.c]) + '.'}</b> ${esc(q.x)}</div>` : ''}
@@ -1034,8 +1067,10 @@ document.addEventListener('click', e => {
   else if (a === 'maissem') { UI.semanas += 4; render(); }
   else if (a === 'addlink') { const n = $('#lN').value.trim(), u = safeUrl($('#lU').value.trim()); if (!n || !u) { toast('Informe o nome e um link https://'); return; } (S.links[UI.mat] = S.links[UI.mat] || []).unshift({ n, u }); salvar(); render(); toast('Link adicionado'); }
   else if (a === 'rmlink') { S.links[UI.mat].splice(+el.dataset.i, 1); salvar(); render(); }
-  else if (a === 'resp') { const q = getQ(UI.qLista[UI.qIdx]); const i = +el.dataset.i; UI.resposta = i; marcarResp(q.base || q.id, i === q.c); S.qfeitas = S.qfeitas || {}; const hq = HOJE(); S.qfeitas = { [hq]: Object.assign({}, S.qfeitas[hq], { [q.id]: true }) }; salvar(); render(); }
-  else if (a === 'qnext') { UI.resposta = null; if (UI.qIdx + 1 < UI.qLista.length) UI.qIdx++; else if (UI.qModo === 'dia' || UI.qModo === 'erros') UI.qFim = true; else UI.qIdx = 0; render(); window.scrollTo(0, 0); }
+  else if (a === 'resp') { const q = getQ(UI.qLista[UI.qIdx]); const i = +el.dataset.i; UI.resposta = i; marcarResp(q.base || q.id, i === q.c); S.qfeitas = S.qfeitas || {}; const hq = HOJE(); S.qfeitas = { [hq]: Object.assign({}, S.qfeitas[hq], { [q.id]: true }) }; S.qlog = S.qlog || {}; S.qlog[hq] = Object.assign({}, S.qlog[hq], { [q.base || q.id]: i === q.c }); salvar(); render(); }
+  else if (a === 'qnext') { UI.resposta = null; if (UI.qIdx + 1 < UI.qLista.length) UI.qIdx++; else if (UI.qModo) UI.qFim = true; else UI.qIdx = 0; render(); window.scrollTo(0, 0); }
+  else if (a === 'qtema') { const d = el.dataset.d; const temas = (S.hist[d] || []).filter(x => x.m === m).map(x => x.tema); const ids = D.questoes.filter(q => q.m === m && temas.includes(temaDaQuestao(q))).map(q => q.id); if (!ids.length) { toast('Não há questões no banco para esses tópicos'); return; } UI.qLista = ids; UI.qIdx = 0; UI.qFim = false; UI.qModo = 'sessao'; UI.qDia = null; UI.resposta = null; location.hash = '#questoes'; render(); }
+  else if (a === 'sesconc') { const d = el.dataset.d; const sel = document.getElementById('sesT-' + d + '-' + m); if (!sel) return; const t = sel.value; S.hist[d] = (S.hist[d] || []).concat([{ m, tema: t }]); S.top[m + '|' + t] = 2; salvar(); render(); toast('Concluído em ' + br(d) + ': ' + t); }
   else if (a === 'qrefazer') { UI.qIdx = 0; UI.qFim = false; UI.resposta = null; render(); }
   else if (a === 'qhoje') { UI.qDia = null; UI.qModo = null; UI.qFim = false; UI.qLista = null; UI.resposta = null; location.hash = '#hoje'; }
   else if (a === 'qprev') { UI.resposta = null; UI.qIdx = Math.max(0, UI.qIdx - 1); render(); }
