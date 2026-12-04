@@ -94,6 +94,16 @@ select, input[type=date], input[type=text], input[type=url], textarea { border: 
 .quadro td.qv { color: #bbb }
 .quadro .qsim { border-left: 3px solid #111 }
 .quadro td.qsim:not(.qv) { background: #f2f2f2 }
+.quadro td.qok { background: #1d5fd1; color: #fff }
+.quadro td.qok small { color: #dbe6fb }
+.leg { display: inline-block; width: 11px; height: 11px; border-radius: 3px; vertical-align: -1px }
+.leg.lh { background: #2e9e5b } .leg.lok { background: #1d5fd1 }
+.matstatus { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px }
+.ms { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 14px }
+.ms small { display: block; font-size: 12px; color: #777; margin-bottom: 6px }
+.ms.ok { background: #1d5fd1; border-color: #1d5fd1; color: #fff }
+.ms.ok small { color: #dbe6fb }
+.ms.ok .qbar span { background: #fff }
 .simlist { margin: 0; padding-left: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px }
 .simlist li { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 14px }
 .simlist li.hj { background: #2e9e5b; color: #fff; border-color: #2e9e5b }
@@ -647,7 +657,8 @@ function vCrono() {
     const d = pq[i]; const cls = data === h ? ' qh' : '';
     if (d.tipo === 'sim') return `<td class="qs${cls}"><b>Simulado ${d.n}</b></td>`;
     if (d.tipo === 'rev') return `<td class="qr${cls}"><b>Resumão</b><small>revisão + mapa</small></td>`;
-    return `<td class="${cls.trim()}">${d.itens.map(x => `<b>${esc(M[x.m].curto)}${x.ok ? ' ✓' : ''}</b>`).join('<br>')}</td>`;
+    const fim = d.itens.length && d.itens.every(x => pctMat(x.m) === 100);
+    return `<td class="${(cls + (fim ? ' qok' : '')).trim()}">${d.itens.map(x => `<b>${esc(M[x.m].curto)}${x.ok ? ' ✓' : ''}</b>${pctMat(x.m) === 100 ? '<small>concluída</small>' : ''}`).join('<br>')}</td>`;
   };
   // Simulado a cada 15 dias (dia 15, 30, 45... do plano). Prova estimada: edital em dez/2026 + ~3 meses → fim de mar/2027.
   const simData = n => addDias(S.inicio, n * 15 - 1);
@@ -663,7 +674,8 @@ function vCrono() {
     const seg = addDias(segIni, w * 7);
     quadro.push(`<tr><th>${br(seg).slice(0, 5)}<br><small>a ${br(addDias(seg, 6)).slice(0, 5)}</small></th>${[0, 1, 2, 3, 4, 5, 6].map(k => celula(addDias(seg, k))).join('')}${simDaSemana(seg)}</tr>`);
   }
-  const quadroHtml = `<div class="panel" style="margin-bottom:14px"><h3>Quadro da semana</h3><div class="tscroll"><table class="quadro"><thead><tr><th>Semana</th><th>Seg</th><th>Ter</th><th>Qua</th><th>Qui</th><th>Sex</th><th>Sáb</th><th>Dom</th><th class="qsim">Simulado</th></tr></thead><tbody>${quadro.join('')}</tbody></table></div><p class="meta" style="margin:8px 0 0">Hoje fica em verde. Os tópicos de cada dia estão logo abaixo.</p>
+  const quadroHtml = `<div class="panel" style="margin-bottom:14px"><h3>Quadro da semana</h3><div class="tscroll"><table class="quadro"><thead><tr><th>Semana</th><th>Seg</th><th>Ter</th><th>Qua</th><th>Qui</th><th>Sex</th><th>Sáb</th><th>Dom</th><th class="qsim">Simulado</th></tr></thead><tbody>${quadro.join('')}</tbody></table></div><p class="meta" style="margin:8px 0 0"><span class="leg lh"></span> hoje · <span class="leg lok"></span> matéria concluída (todos os tópicos) · ✓ tópico do dia feito. Os tópicos de cada dia estão logo abaixo.</p>
+  <h3 style="margin:14px 0 6px">Matérias</h3><div class="matstatus">${D.materias.map(m => { const pc = pctMat(m.id); return `<div class="ms${pc === 100 ? ' ok' : ''}"><b>${esc(m.curto)}</b><small>${pc === 100 ? '✓ Concluída' : pc + '% concluído'}</small><div class="qbar"><span style="width:${pc}%"></span></div></div>`; }).join('')}</div>
   <div class="sims-prev"><h3 style="margin:14px 0 4px">Simulados até a prova: ${nSims}</h3><p class="meta" style="margin:0 0 8px">1 simulado a cada 15 dias. Estimativa: edital ainda em dezembro + cerca de 3 meses até a prova (fim de março/2027). Se a prova for depois, os simulados continuam a cada 15 dias.</p><ol class="simlist">${listaSims}</ol></div></div>`;
   const cicloAtual = S.porDia === 2 ? D.ciclo.flat() : D.ciclo1;
   const resumo = D.materias.map(m => { const n = cicloAtual.filter(x => x === m.id).length; return `<tr><td>${chip(m.id)}</td><td>${m.mod}</td><td>${m.q}</td><td>${n}×</td></tr>`; }).join('');
@@ -683,7 +695,7 @@ AFTER.cronograma = () => { $('#cPor').onchange = e => { S.porDia = +e.target.val
 function vMaterias() {
   if (UI.top) return vTopico();
   if (UI.mat2) return vMateria();
-  const grupo = (mod, t) => `<section class="panel"><div class="eyebrow">${t}</div><div class="list" style="padding:0">${D.materias.filter(m => m.mod === mod).map(m => { const p = pctMat(m.id); const l = topicosUnicos(m.id); return `<button class="li" data-act="vermat2" data-m="${m.id}"><div style="flex:1;min-width:0"><div class="row" style="justify-content:space-between"><span class="t">${esc(m.nome)}</span><span class="meta">${m.q} q</span></div><div class="qbar" style="margin:6px 0"><span style="width:${p}%"></span></div><div class="meta">${p}% concluído · ${l.length} tópicos</div></div></button>`; }).join('')}</div></section>`;
+  const grupo = (mod, t) => `<section class="panel"><div class="eyebrow">${t}</div><div class="list" style="padding:0">${D.materias.filter(m => m.mod === mod).map(m => { const p = pctMat(m.id); const l = topicosUnicos(m.id); return `<button class="li" data-act="vermat2" data-m="${m.id}"><div style="flex:1;min-width:0"><div class="row" style="justify-content:space-between"><span class="t">${esc(m.nome)}</span><span class="meta">${m.q} q</span></div><div class="qbar" style="margin:6px 0"><span style="width:${p}%"></span></div><div class="meta">${p === 100 ? '<b style="color:#1d5fd1">✓ Concluída</b>' : p + '% concluído'} · ${l.length} tópicos</div></div></button>`; }).join('')}</div></section>`;
   return `<div class="stack"><div><div class="eyebrow">Edital 04/2024 (FGV) · 70 questões</div><h2>Matérias</h2></div>${grupo('II', 'Conhecimentos Específicos')}${grupo('I', 'Conhecimentos Básicos')}</div>`;
 }
 function vMateria() {
