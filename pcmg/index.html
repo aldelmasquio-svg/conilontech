@@ -135,7 +135,7 @@ header.top .top-in { display: flex; align-items: center; gap: 10px; padding-bloc
 header.top .brand { flex: 1; min-width: 0 }
 .dday { font-family: var(--font-mono); font-weight: 600; font-size: 13px; background: var(--ink); color: var(--on-ink); padding: 5px 10px; border-radius: 8px; white-space: nowrap }
 .bnav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; background: var(--surface); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0px); padding-left: max(8px, env(safe-area-inset-left, 0px)); padding-right: max(8px, env(safe-area-inset-right, 0px)) }
-.bnav-in { max-width: 760px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); height: 62px }
+.bnav-in { max-width: 760px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); height: 62px }
 .bnav a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12px; font-weight: 600; color: var(--muted); text-decoration: none }
 .bnav a svg { width: 22px; height: 22px }
 .bnav a[aria-current="page"] { color: var(--ink) }
@@ -170,6 +170,23 @@ body.com-timer { padding-bottom: calc(140px + env(safe-area-inset-bottom, 0px)) 
 .li:first-child { border-top: 0 }
 .li .t { font-weight: 600 }
 
+.hero .big { font-family: var(--font-display); font-weight: 700; font-size: 44px; line-height: 1 }
+.soft { background: var(--brass-soft) }
+.crumb { background: none; border: 0; padding: 0; color: var(--muted); font-size: 14px; text-align: left; cursor: pointer }
+.eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted) }
+.hero .eyebrow { color: inherit }
+.dot2 { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--line); flex: none }
+.dot2.s1 { border-color: var(--ink); background: var(--brass-soft) } .dot2.s2 { border-color: var(--ink); background: var(--ink) }
+.seg { display: flex; background: var(--brass-soft); border-radius: 10px; padding: 3px; gap: 3px }
+.seg button { flex: 1; border: 0; background: none; border-radius: 8px; padding: 8px 6px; font-weight: 600; font-size: 13px }
+.seg button.on { background: var(--surface); box-shadow: 0 1px 2px rgba(0,0,0,.12) }
+.tabs2 { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none }
+.tabs2::-webkit-scrollbar { display: none }
+.tab2 { flex: none; border: 1px solid var(--line); background: var(--surface); border-radius: 99px; padding: 7px 12px; font-weight: 600; font-size: 14px }
+.tab2.on { background: var(--ink); color: var(--on-ink); border-color: var(--ink) }
+.tab2 .ok { font-weight: 800 }
+.tc { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; color: var(--ink) }
+.tc svg { width: 20px; height: 20px }
 /* Monocromático: cores de matéria viram neutras */
 .dot { background: var(--ink) !important }
 .mcard { border-top: 1px solid var(--line) !important }
@@ -228,6 +245,7 @@ body.com-timer { padding-bottom: calc(140px + env(safe-area-inset-bottom, 0px)) 
   <div class="wrap top-in">
     <div class="brand"><h1>Investigador PCMG<small id="topSub">Plano até o edital · FGV</small></h1></div>
     <span class="dday" id="dday"></span>
+    <a class="tc" href="#mais" aria-label="Mais opções" title="Cronograma, meus resumos, lei seca, desempenho"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></a>
   </div>
 </header>
 
@@ -248,9 +266,8 @@ body.com-timer { padding-bottom: calc(140px + env(safe-area-inset-bottom, 0px)) 
 <nav class="bnav" id="tabs" aria-label="Seções"><div class="bnav-in">
   <a href="#hoje" data-r="hoje"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Hoje</a>
   <a href="#materias" data-r="materias"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z"/></svg>Matérias</a>
-  <a href="#treinar" data-r="treinar questoes quiz flashcards"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="14" height="12" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v10"/></svg>Treinar</a>
+  <a href="#treinar" data-r="treinar questoes quiz flashcards"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="14" height="12" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v10"/></svg>Revisar</a>
   <a href="#simulados" data-r="simulados"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>Provas</a>
-  <a href="#mais" data-r="mais cronograma resumos leiseca desempenho"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>Mais</a>
 </div></nav>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -270,7 +287,7 @@ const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 // ---------- estado ----------
 const LS = 'pcmg-estado-v1';
 const RESET = 'r2026-12-04';
-function novo() { return { v: 1, reset: RESET, ts: 0, inicio: '2026-12-03', sess: [], resp: {}, cards: {}, sims: [], links: {}, feitos: {}, timer: null, quiz: {}, porDia: 1, pos: 0, hist: {}, onde: {}, qdia: {}, qMeta: 15, notas: {}, resumao: {}, rev: {}, mapas: {}, qfeitas: {} }; }
+function novo() { return { v: 1, reset: RESET, ts: 0, inicio: '2026-12-03', sess: [], resp: {}, cards: {}, sims: [], links: {}, feitos: {}, timer: null, quiz: {}, porDia: 1, pos: 0, hist: {}, onde: {}, qdia: {}, qMeta: 15, notas: {}, resumao: {}, rev: {}, mapas: {}, qfeitas: {}, top: {}, tsec: {} }; }
 let S = novo();
 function ajustaInicio(o) { if (o && o.inicio === '2026-12-04') o.inicio = '2026-12-03'; return o; }
 function zerarSeAntigo(o) { if (o && o.reset === RESET) return o; const n = novo(); if (o && o.links) n.links = o.links; return n; }
@@ -385,39 +402,51 @@ window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); }
 // ---------- HOJE ----------
 function vHoje() {
   const h = HOJE(); const dia = diaDe(h); const at = atualItem(); const mt = M[at.m];
-  const feitosHoje = S.hist[h] || [];
-  const nErros = errosDevidos().length, dev = cardsDevidos().length;
-  const rodando = !!(S.timer && S.timer.ini);
-  const topo = (dia.tipo === 'sim') ? `<div class="hero"><div class="eyebrow">${DIAS[parse(h).getDay()]} ${br(h)}</div><h2>Simulado nº ${dia.n}</h2><p>70 questões no padrão FGV, em 4 horas, de uma vez.</p><div class="row"><a class="btn inv" href="#simulados">Abrir simulado</a></div></div>`
-    : (dia.tipo === 'rev') ? `<div class="hero"><div class="eyebrow">Domingo ${br(h)}</div><h2>Resumão da semana</h2><p>Sem matéria nova: resumão, mapa mental e revisão.</p></div>${resumaoPanel(h)}`
-    : '';
-  const sessao = sessaoHoje(at, h, dia.tipo === 'est' || dia.tipo === 'antes');
-  const feitos = feitosHoje.length ? `<p class="meta" style="margin:0">Concluído hoje: ${feitosHoje.map(x => '✓ ' + esc(M[x.m].curto)).join(' · ')}</p>` : '';
-  const revisao = `<div class="panel row" style="justify-content:space-between"><div><b>Revisão</b><div class="meta">${nErros} erro(s) para hoje · ${dev} flashcard(s) · quiz ${quizDia(h).r.filter(x => x.length >= QN).length}/3</div></div><a class="btn sm" href="#treinar">Treinar</a></div>`;
-  return `<div class="stack">${topo}${feitos}${sessao}${revisao}</div>`;
+  const nDia = Math.max(1, Math.round((parse(h) - parse(S.inicio)) / 864e5) + 1);
+  const prox = plano(400).find(d => d.tipo === 'sim' && d.data >= h); const dSim = prox ? Math.round((parse(prox.data) - parse(h)) / 864e5) : 0;
+  const hero = `<section class="hero"><div class="eyebrow">Dia ${nDia} · Estudo pré-edital · FGV</div>
+    <div class="row" style="gap:14px"><div class="big">${dSim}</div><div style="flex:1;min-width:0"><b>${dSim === 1 ? 'dia' : 'dias'} até o próximo simulado</b><div style="opacity:.8">${prox ? br(prox.data) : ''} · 70 questões em 4h</div></div></div>
+    <button class="btn inv" data-act="abrirtop" data-m="${at.m}" data-t="${esc(at.tema)}">Continuar de onde parei: ${esc(mt.curto)} · ${esc(corta(at.tema, 42))}</button></section>`;
+  let especial = '';
+  if (dia.tipo === 'sim') especial = `<section class="panel"><h3>Hoje é dia de simulado nº ${dia.n}</h3><p class="meta" style="margin:0 0 10px">Faça de uma vez, em 4 horas, como na prova.</p><a class="btn pri" href="#simulados">Abrir simulado</a></section>`;
+  if (dia.tipo === 'rev') especial = resumaoPanel(h);
+  return `<div class="stack">${hero}${especial}${sessaoHoje(at, h)}${quizRapido(h)}${metaQuestoes(at, h)}${progressoMaterias()}</div>`;
 }
-// Cartão principal do dia: matéria, tema e 5 etapas (as que dá para medir se marcam sozinhas).
-function sessaoHoje(at, h, principal) {
-  const mt = M[at.m]; const f = S.feitos[h] || {}; const top = (mt.top5 || []).includes(at.tema);
-  const N = qdiaN(), fq = feitasDoDia(at.m, h);
-  const rod = quizDia(h).r.filter(x => x.length >= QN).length;
-  const fotos = pegaReg('n', h, at.m).fotos.length;
-  const rodando = !!(S.timer && S.timer.ini && S.timer.m === at.m);
-  const prof = linksDe(at.m)[0];
-  const etapa = (k, ok, t, s, acao) => `<div class="blk ${ok ? 'done' : ''}"><button class="chk ${ok ? 'on' : ''}" data-act="passo" data-m="${at.m}" data-k="${k}" aria-label="Marcar etapa">${ok ? '✓' : ''}</button><div style="min-width:0"><div class="t">${t}</div><div class="s">${s}</div></div><div>${acao}</div></div>`;
-  const ok = k => !!f[at.m + '#' + k];
-  return `<div class="hero"><div class="eyebrow">${principal ? 'Matéria de hoje' : 'Quer adiantar? Seu próximo tópico'}${S.onde[S.pos] ? ' · continuando de onde parou' : ''}</div>
-    <h2>${esc(mt.nome)}</h2><p class="tema">${top ? '<span class="chip inv">★ TOP 5</span> ' : ''}${esc(at.tema)}</p>
-    <div class="row"><button class="btn inv" data-act="estudar" data-m="${at.m}">${rodando ? '● Estudando…' : '▶ Começar a estudar'}</button></div></div>
-  <div class="panel sessao">
-    ${etapa(0, ok(0), 'Aula do tema', prof ? esc(prof.n) : 'Vídeo ou livro', prof ? `<a class="btn sm" href="${prof.u}" target="_blank" rel="noopener">▶ Abrir</a>` : '')}
-    ${etapa(1, ok(1), 'Resumo, mapa mental e lei seca', 'Leia e grife o que é novo', `<a class="btn sm" href="#materias" data-act="vermat" data-m="${at.m}">Abrir</a>`)}
-    ${etapa(2, fq >= N || ok(2), 'Questões do dia', fq + ' de ' + N + ' feitas', `<button class="btn sm" data-act="qdia" data-m="${at.m}">Fazer</button>`)}
-    ${etapa(3, fotos > 0 || ok(3), 'Mini resumo à mão', fotos ? fotos + ' foto(s) anexada(s)' : 'No fim do dia, foto do caderno', `<label class="btn sm" style="cursor:pointer">📷 Foto<input type="file" accept="image/*" multiple hidden class="upfoto" data-tipo="n" data-d="${h}" data-m="${at.m}"></label>`)}
-    ${etapa(4, rod >= 3 || ok(4), 'Quiz do dia', rod + ' de 3 rodadas', `<a class="btn sm" href="#quiz">Fazer</a>`)}
+const BLOCOS = [['Revisão dos flashcards', 15], ['Aula e teoria do tópico', 60], ['Questões do dia', 45], ['Caderno de erros', 20], ['Mini resumo à mão (foto)', 15]];
+function sessaoHoje(at, h) {
+  const mt = M[at.m]; const f = S.feitos[h] || {}; const N = qdiaN(), fq = feitasDoDia(at.m, h);
+  const fotos = pegaReg('n', h, at.m).fotos.length; const nf = cardsDevidos().length, ne = errosDevidos().length;
+  const auto = [nf === 0, false, fq >= N, ne === 0, fotos > 0];
+  const feito = i => !!f[at.m + '#b' + i] || auto[i];
+  const sub = [nf ? nf + ' cartões para revisar' : 'Nada vencido hoje: pode pular', mt.curto + ': ' + at.tema, fq + ' de ' + N + ' feitas · ' + mt.curto, ne ? ne + ' erro(s) para refazer, em outro formato' : 'Nenhum erro pendente', fotos ? fotos + ' foto(s) anexada(s)' : 'No fim do dia, foto do caderno'];
+  const acao = [`<a class="btn sm soft" href="#flashcards">Abrir</a>`, `<button class="btn sm soft" data-act="abrirtop" data-m="${at.m}" data-t="${esc(at.tema)}">Abrir</button>`, `<button class="btn sm soft" data-act="qdia" data-m="${at.m}">Abrir</button>`, `<button class="btn sm soft" data-act="cerros">Abrir</button>`, `<label class="btn sm soft" style="cursor:pointer">📷 Foto<input type="file" accept="image/*" multiple hidden class="upfoto" data-tipo="n" data-d="${h}" data-m="${at.m}"></label>`];
+  const n = BLOCOS.filter((b, i) => feito(i)).length; const tot = BLOCOS.reduce((a, b) => a + b[1], 0);
+  const rodando = !!(S.timer && S.timer.ini);
+  return `<section class="panel sessao"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Sessão de hoje · ${Math.floor(tot / 60)}h${tot % 60 ? String(tot % 60).padStart(2, '0') : ''}</h3><span class="meta">${n}/${BLOCOS.length}</span></div>
+    <div class="qbar" style="margin:8px 0 4px"><span style="width:${n / BLOCOS.length * 100}%"></span></div>
+    ${S.timer ? '' : `<button class="btn pri" style="width:100%;margin:8px 0" data-act="estudar" data-m="${at.m}">▶ Iniciar cronômetro da sessão</button>`}
+    ${BLOCOS.map(([t, min], i) => `<div class="blk ${feito(i) ? 'done' : ''}"><button class="chk ${feito(i) ? 'on' : ''}" data-act="bloco" data-m="${at.m}" data-k="${i}" aria-label="Marcar ${t}">${feito(i) ? '✓' : ''}</button><div style="min-width:0"><div class="t"><span class="meta" style="margin-right:6px">${min} min</span>${t}</div><div class="s">${esc(sub[i])}</div></div><div>${acao[i]}</div></div>`).join('')}
+    <div class="row" style="border-top:1px solid var(--line);padding-top:10px;margin-top:4px;justify-content:space-between"><span><b>Tempo estudado hoje:</b> <span id="kTempo">${hm(tempoHoje())}</span></span></div>
     <details class="onde"><summary>Onde parei</summary><input type="text" id="onde" value="${esc(S.onde[S.pos] || '')}" placeholder="Ex.: aula 3, min 20"></details>
-    <button class="btn pri" data-act="concluir" style="width:100%">✓ Concluí este tópico → próxima matéria</button>
-  </div>`;
+    <button class="btn pri" data-act="concluir" style="width:100%">✓ Concluí este tópico → próxima matéria</button></section>`;
+}
+function quizRapido(h) {
+  const q = quizDia(h); const fe = q.r.filter(x => x.length >= QN).length; const prox = q.r.findIndex(x => x.length < QN);
+  return `<section class="panel"><h3 style="margin:0 0 4px">Quiz rápido</h3><p class="meta" style="margin:0 0 10px">Para encaixar no meio do dia. Só cai o que você já estudou. ${fe}/3 rodadas hoje.</p>
+    <div class="row">${prox >= 0 ? `<button class="btn pri" data-act="qzgo" data-r="${prox}">Rodada de 6 perguntas</button>` : '<span class="meta">Rodadas de hoje feitas.</span>'}<button class="btn soft" data-act="cerros">Só meus erros</button></div></section>`;
+}
+function metaQuestoes(at, h) {
+  const resps = Object.values(S.resp).filter(r => r.d === h); const ac = resps.filter(r => r.ok).length; const N = qdiaN();
+  return `<section class="panel"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Meta de questões de hoje</h3><span class="meta">${resps.length} / ${N}</span></div>
+    <div class="qbar" style="margin:8px 0"><span style="width:${Math.min(100, resps.length / N * 100)}%"></span></div>
+    <div class="row" style="justify-content:space-between"><span class="meta">${resps.length ? 'Acerto de hoje: ' + Math.round(ac / resps.length * 100) + '%' : 'Sessão e quizzes contam juntos.'}</span><select data-act="meta" aria-label="Meta de questões por dia">${[15, 20, 30].map(n => `<option value="${n}" ${N === n ? 'selected' : ''}>${n} por dia</option>`).join('')}</select></div></section>`;
+}
+function topicosUnicos(m) { return [...new Set(M[m].topicos)]; }
+function stTop(m, t) { return (S.top || {})[m + '|' + t] || 0; }
+function pctMat(m) { const l = topicosUnicos(m); return Math.round(l.filter(t => stTop(m, t) === 2).length / l.length * 100); }
+function progressoMaterias() {
+  const tt = tempoPor();
+  return `<section class="panel"><h3 style="margin:0 0 4px">Progresso por matéria</h3><div class="meta">Tempo estudado · tópicos concluídos</div><div class="list" style="padding:0">${D.materias.map(m => { const p = pctMat(m.id); return `<button class="li" data-act="vermat2" data-m="${m.id}"><div style="flex:1;min-width:0"><div class="row" style="justify-content:space-between"><span class="t">${esc(m.curto)}</span><span class="meta">${hm(tt[m.id] || 0)} · ${p}%</span></div><div class="qbar" style="margin-top:6px"><span style="width:${p}%"></span></div></div></button>`; }).join('')}</div></section>`;
 }
 function vTreinar() {
   const h = HOJE(); const q = quizDia(h);
@@ -443,7 +472,7 @@ function mcard(m, tema, h) {
   const t = tempoPor(s => s.d === h && s.m === m)[m] || 0;
   return `<div class="mcard ${feito ? 'feito' : ''}" style="--mc:${mt.cor}">
     <div class="mhead"><div><div class="label">${S.onde[S.pos] ? 'Continuando de onde parou · ' : ''}Módulo ${mt.mod} · ${mt.q} questões no edital</div><h3 style="margin:2px 0 0">${esc(mt.nome)}</h3></div>${t ? `<span class="chip">${hm(t)}</span>` : ''}</div>
-    <div class="tema"><span class="label">Tema de hoje</span>${(mt.top5 || []).includes(tema) ? ' <span class="chip tag-fgv">★ TOP 5 — estude a fundo</span>' : ''}<br>${esc(tema)}</div>
+    <div class="tema"><span class="label">Tema de hoje</span><br>${esc(tema)}</div>
     <div class="row">
       <button class="btn pri sm" data-act="estudar" data-m="${m}">⏱ Estudar</button>
       ${linksDe(m).slice(0, 3).map(l => `<a class="btn sm" href="${l.u}" target="_blank" rel="noopener">▶ ${esc(l.n)}</a>`).join('')}
@@ -606,23 +635,48 @@ AFTER.cronograma = () => { $('#cPor').onchange = e => { S.porDia = +e.target.val
 
 // ---------- MATÉRIAS ----------
 function vMaterias() {
-  const m = M[UI.mat]; const res = D.resumos[m.id] || [];
-  const meus = S.links[m.id] || [];
-  return `<h2>Matérias</h2><p class="sub">Conteúdo do edital passado, aulas do YouTube, resumo objetivo em PDF e lei seca de cada matéria.</p>
-  <div class="row" style="margin-bottom:14px"><select id="mSel" aria-label="Matéria">${D.materias.map(x => `<option value="${x.id}" ${x.id === m.id ? 'selected' : ''}>${esc(x.nome)} (${x.q} q.)</option>`).join('')}</select>
-  <button class="btn pri" id="pdfBtn" hidden>Baixar resumo em PDF</button></div>
-  <div class="stack">
-    <div class="grid2">
-      <div class="panel"><h3>Aulas no YouTube</h3><div class="stack" style="gap:8px">${linksDe(m.id).map((l, i) => `<div class="row" style="justify-content:space-between"><a href="${l.u}" target="_blank" rel="noopener">▶ ${esc(l.n)}</a>${i < meus.length ? `<button class="btn sm" data-act="rmlink" data-i="${i}">Remover</button>` : ''}</div>${l.obs ? `<div class="obs-red"><b>⚠ Aula gravada há cerca de 4 anos. O que mudou desde então:</b><ul>${l.obs.map(o => `<li>${esc(o)}</li>`).join('')}</ul></div>` : ''}`).join('')}</div>
-      <p class="meta">Os links padrão abrem a busca do professor no YouTube. Adicione abaixo a playlist exata que você escolher.</p>
-      <div class="row"><input type="text" id="lN" placeholder="Professor / playlist" style="flex:1;min-width:140px"><input type="url" id="lU" placeholder="https://youtube.com/..." style="flex:2;min-width:180px"><button class="btn sm" data-act="addlink">Adicionar</button></div></div>
-      <div class="panel"><h3>Conteúdo programático</h3><ul class="topics">${m.topicos.map(t => `<li>${esc(t)}</li>`).join('')}</ul>${m.lei ? `<p style="margin:10px 0 0"><a href="${m.lei.u}" target="_blank" rel="noopener">Lei seca: ${esc(m.lei.n)} ↗</a></p>` : ''}${m.lei2 ? `<p style="margin:4px 0 0"><a href="${m.lei2.u}" target="_blank" rel="noopener">Lei seca: ${esc(m.lei2.n)} ↗</a></p>` : ''}</div>
-    </div>
-    <div class="panel"><h3>Mapa mental</h3>${mapaMental(m.id)}</div>
-    <div class="panel"><h3>Resumo objetivo</h3>${res.map(([t, itens]) => `<div class="res-sec"><div class="label">${esc(t)}</div><ul>${itens.map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>`).join('')}</div>
-  </div>`;
+  if (UI.top) return vTopico();
+  if (UI.mat2) return vMateria();
+  const grupo = (mod, t) => `<section class="panel"><div class="eyebrow">${t}</div><div class="list" style="padding:0">${D.materias.filter(m => m.mod === mod).map(m => { const p = pctMat(m.id); const l = topicosUnicos(m.id); return `<button class="li" data-act="vermat2" data-m="${m.id}"><div style="flex:1;min-width:0"><div class="row" style="justify-content:space-between"><span class="t">${esc(m.nome)}</span><span class="meta">${m.q} q</span></div><div class="qbar" style="margin:6px 0"><span style="width:${p}%"></span></div><div class="meta">${p}% concluído · ${l.length} tópicos</div></div></button>`; }).join('')}</div></section>`;
+  return `<div class="stack"><div><div class="eyebrow">Edital 04/2024 (FGV) · 70 questões</div><h2>Matérias</h2></div>${grupo('II', 'Conhecimentos Específicos')}${grupo('I', 'Conhecimentos Básicos')}</div>`;
+}
+function vMateria() {
+  const m = M[UI.mat2]; const l = topicosUnicos(m.id); const como = (D.resumos[m.id] || []).find(s => s[0].startsWith('Como cai'));
+  return `<div class="stack"><button class="crumb" data-act="voltar" data-n="materias">‹ Matérias</button>
+    <div><div class="eyebrow">${m.q} questões no edital passado</div><h2>${esc(m.nome)}</h2></div>
+    ${como ? `<section class="panel"><h3 style="margin:0 0 6px">Como cai na FGV</h3><p class="meta" style="margin:0">${esc(como[1][0])}</p></section>` : ''}
+    <section class="panel"><h3 style="margin:0 0 6px">Tópicos</h3><div class="list" style="padding:0">${l.map((t, i) => { const s = stTop(m.id, t); return `<button class="li" data-act="abrirtop" data-m="${m.id}" data-t="${esc(t)}"><span class="dot2 s${s}" aria-label="${['não comecei', 'estudando', 'concluído'][s]}"></span><div style="flex:1;min-width:0"><div class="t">${i + 1}. ${esc(t)}</div></div><span>›</span></button>`; }).join('')}</div></section></div>`;
+}
+const SECS = ['Aula', 'Teoria', 'Questões', 'Flashcards', 'Mapa'];
+function secoesDoTopico(m, t) {
+  const todas = (D.resumos[m] || []).filter(s => !/^TOP 5|^Como cai|^O que a FGV|^Modelo FGV|^Onde a FGV/.test(s[0]));
+  const exata = todas.filter(s => s[0].replace('★ ', '').toLowerCase() === t.toLowerCase());
+  if (exata.length) return exata;
+  const ch = x => new Set(x.toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(w => w.length > 4));
+  const k = ch(t); const rel = todas.filter(s => { let n = 0; ch(s[0] + ' ' + s[1].join(' ')).forEach(w => { if (k.has(w)) n++; }); return n >= 2; });
+  return rel.length ? rel.slice(0, 4) : todas.slice(0, 3);
+}
+function vTopico() {
+  const m = UI.top.m, t = UI.top.t, mt = M[m]; const sec = UI.top.sec || 0; const key = m + '|' + t;
+  if (stTop(m, t) === 0) { S.top[key] = 1; salvar(); }
+  const s = stTop(m, t); const feitos = (S.tsec || {})[key] || [];
+  const secs = secoesDoTopico(m, t);
+  let box = '';
+  if (sec === 0) box = linksDe(m).map(l => `<div class="row" style="justify-content:space-between"><a class="btn" href="${l.u}" target="_blank" rel="noopener">▶ ${esc(l.n)}</a></div>${l.obs ? `<div class="obs-red"><b>⚠ Aula de cerca de 4 anos. O que mudou desde então:</b><ul>${l.obs.map(o => `<li>${esc(o)}</li>`).join('')}</ul></div>` : ''}`).join('') + `<p class="meta" style="margin:0">Procure no canal a aula deste tópico: <b>${esc(t)}</b>.</p>`;
+  if (sec === 1) box = secs.map(([tt, itens]) => `<div class="res-sec"><div class="label">${esc(tt.replace('★ ', ''))}</div><ul>${itens.map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>`).join('') + (mt.lei ? `<p style="margin:0"><a href="${mt.lei.u}" target="_blank" rel="noopener">Lei seca: ${esc(mt.lei.n)} ↗</a></p>` : '') + (mt.lei2 ? `<p style="margin:4px 0 0"><a href="${mt.lei2.u}" target="_blank" rel="noopener">Lei seca: ${esc(mt.lei2.n)} ↗</a></p>` : '');
+  if (sec === 2) box = `<p style="margin:0">As questões do dia de ${esc(mt.curto)}: primeiro a prova FGV 2025, depois inéditas e seus erros.</p><button class="btn pri" data-act="qdia" data-m="${m}">Fazer questões (${feitasDoDia(m, HOJE())}/${qdiaN()})</button>`;
+  if (sec === 3) box = `<p style="margin:0">${D.flash.filter(f => f.m === m).length} cartões de ${esc(mt.curto)}.</p><button class="btn pri" data-act="flashmat" data-m="${m}">Abrir flashcards</button>`;
+  if (sec === 4) box = `<div class="mm"><div class="mm-centro">${esc(corta(t, 40))}</div><div class="mm-ramos">${secs.map(([tt, itens]) => `<div class="mm-ramo"><b>${esc(corta(tt.replace('★ ', ''), 48))}</b><ul>${itens.slice(0, 4).map(i => `<li>${esc(corta(i, 80))}</li>`).join('')}</ul></div>`).join('')}</div></div><p class="meta" style="margin:0">Olhe 1 minuto, feche e redesenhe de memória no caderno.</p>`;
+  const prox = sec + 1 < SECS.length ? sec + 1 : null;
+  return `<div class="stack"><button class="crumb" data-act="voltar" data-n="materia">‹ ${esc(mt.nome)}</button>
+    <div><h2 style="margin-top:6px">${esc(t)}</h2></div>
+    <div class="seg">${['Não comecei', 'Estudando', 'Concluído'].map((n, i) => `<button class="${s === i ? 'on' : ''}" data-act="sttop" data-k="${i}">${n}</button>`).join('')}</div>
+    <div class="tabs2">${SECS.map((n, i) => `<button class="tab2 ${i === sec ? 'on' : ''}" data-act="tsec" data-k="${i}">${i + 1}. ${n}${feitos[i] ? ' <span class="ok">✓</span>' : ''}</button>`).join('')}</div>
+    <section class="panel stack" style="gap:10px">${box}</section>
+    <button class="btn pri" data-act="tfeito" style="width:100%">${prox != null ? 'Concluí esta etapa · ir para ' + SECS[prox] : 'Concluí a última etapa'}</button></div>`;
 }
 AFTER.materias = async () => {
+  if (!$('#mSel')) return;
   $('#mSel').onchange = e => { UI.mat = e.target.value; render(); };
   const dl = window.claude && claude.use ? await claude.use('downloads').catch(() => null) : null;
   const b = $('#pdfBtn'); if (!b || !dl || !window.jspdf) return;
@@ -842,7 +896,15 @@ document.addEventListener('click', e => {
   else if (a === 'qdia') { const h = HOJE(); UI.qLista = questoesDoDia(m, h).slice(); UI.qIdx = Math.min(feitasDoDia(m, h), UI.qLista.length - 1); UI.qDia = m; UI.qMat = ''; UI.qErr = false; UI.resposta = null; location.hash = '#questoes'; render(); }
   else if (a === 'cerros') { const l = cadernoErros(null, 40); if (!l.length) { toast('Nenhum erro para revisar hoje'); return; } UI.qLista = l; UI.qIdx = 0; UI.qDia = null; UI.resposta = null; if (location.hash !== '#questoes') location.hash = '#questoes'; else render(); }
   else if (a === 'qsair') { UI.qDia = null; UI.qLista = null; UI.resposta = null; render(); }
-  else if (a === 'concluir') { const h = HOJE(); const at = atualItem(); S.hist[h] = (S.hist[h] || []).concat([{ m: at.m, tema: at.tema }]); delete S.onde[S.pos]; S.pos++; if (S.timer && S.timer.m === at.m) fecharSessao(); const nx = atualItem(); $('#tMat').value = nx.m; salvar(); atualizarTimer(); render(); window.scrollTo(0, 0); toast('Tópico concluído. Próximo: ' + M[nx.m].curto); }
+  else if (a === 'concluir') { const h = HOJE(); const at = atualItem(); S.hist[h] = (S.hist[h] || []).concat([{ m: at.m, tema: at.tema }]); S.top[at.m + '|' + at.tema] = 2; delete S.onde[S.pos]; S.pos++; if (S.timer && S.timer.m === at.m) fecharSessao(); const nx = atualItem(); $('#tMat').value = nx.m; salvar(); atualizarTimer(); render(); window.scrollTo(0, 0); toast('Tópico concluído. Próximo: ' + M[nx.m].curto); }
+  else if (a === 'abrirtop') { UI.mat2 = m; UI.top = { m, t: el.dataset.t, sec: 0 }; if (location.hash !== '#materias') location.hash = '#materias'; else render(); window.scrollTo(0, 0); }
+  else if (a === 'vermat2') { UI.mat2 = m; UI.top = null; if (location.hash !== '#materias') location.hash = '#materias'; else render(); window.scrollTo(0, 0); }
+  else if (a === 'voltar') { if (el.dataset.n === 'materias') { UI.mat2 = null; UI.top = null; } else UI.top = null; render(); window.scrollTo(0, 0); }
+  else if (a === 'sttop') { S.top[UI.top.m + '|' + UI.top.t] = +el.dataset.k; salvar(); render(); }
+  else if (a === 'tsec') { UI.top.sec = +el.dataset.k; render(); window.scrollTo(0, 0); }
+  else if (a === 'tfeito') { const key = UI.top.m + '|' + UI.top.t; S.tsec[key] = S.tsec[key] || []; S.tsec[key][UI.top.sec] = 1; if (UI.top.sec + 1 < SECS.length) UI.top.sec++; else { S.top[key] = 2; toast('Tópico concluído!'); UI.top = null; } salvar(); render(); window.scrollTo(0, 0); }
+  else if (a === 'flashmat') { UI.fMat = m; UI.fVerso = false; location.hash = '#flashcards'; }
+  else if (a === 'bloco') { const h = HOJE(); S.feitos[h] = S.feitos[h] || {}; const k = m + '#b' + el.dataset.k; S.feitos[h][k] = !S.feitos[h][k]; salvar(); render(); }
   else if (a === 'maissem') { UI.semanas += 4; render(); }
   else if (a === 'addlink') { const n = $('#lN').value.trim(), u = safeUrl($('#lU').value.trim()); if (!n || !u) { toast('Informe o nome e um link https://'); return; } (S.links[UI.mat] = S.links[UI.mat] || []).unshift({ n, u }); salvar(); render(); toast('Link adicionado'); }
   else if (a === 'rmlink') { S.links[UI.mat].splice(+el.dataset.i, 1); salvar(); render(); }

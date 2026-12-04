@@ -101,6 +101,7 @@
     if (m === 'leg') outros = outros.filter(t => /Antifacção/.test(t)).concat(outros.filter(t => !/Antifacção/.test(t) && !/^LEP|Maria da Penha|Lei de Drogas|Organização criminosa/i.test(t)));
     const rot = top.slice(); outros.forEach((o, i) => rot.push(o, top[i % top.length]));
     mt.top5 = top; mt.topicos = rot;
-    R[m] = [['TOP 5 — o que mais cai (estude a fundo)', lista.map((x, i) => (i + 1) + 'º ' + x[0])]].concat(lista.map(([t, itens]) => ['★ ' + t, itens])).concat(m === 'dh' ? [] : (R[m] || []).filter(s => !s[0].startsWith('★')));
+    const novos = new Set(lista.map(([t]) => t.toLowerCase()));
+    R[m] = lista.map(([t, itens]) => [t, itens]).concat(m === 'dh' ? [] : (R[m] || []).filter(s => !novos.has(s[0].replace('★ ', '').toLowerCase())));
   });
 })();
