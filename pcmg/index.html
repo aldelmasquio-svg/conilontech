@@ -270,10 +270,11 @@ const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 // ---------- estado ----------
 const LS = 'pcmg-estado-v1';
 const RESET = 'r2026-12-04';
-function novo() { return { v: 1, reset: RESET, ts: 0, inicio: '2026-12-04', sess: [], resp: {}, cards: {}, sims: [], links: {}, feitos: {}, timer: null, quiz: {}, porDia: 1, pos: 0, hist: {}, onde: {}, qdia: {}, qMeta: 15, notas: {}, resumao: {}, rev: {}, mapas: {}, qfeitas: {} }; }
+function novo() { return { v: 1, reset: RESET, ts: 0, inicio: '2026-12-03', sess: [], resp: {}, cards: {}, sims: [], links: {}, feitos: {}, timer: null, quiz: {}, porDia: 1, pos: 0, hist: {}, onde: {}, qdia: {}, qMeta: 15, notas: {}, resumao: {}, rev: {}, mapas: {}, qfeitas: {} }; }
 let S = novo();
+function ajustaInicio(o) { if (o && o.inicio === '2026-12-04') o.inicio = '2026-12-03'; return o; }
 function zerarSeAntigo(o) { if (o && o.reset === RESET) return o; const n = novo(); if (o && o.links) n.links = o.links; return n; }
-try { const raw = localStorage.getItem(LS); if (raw) { const o = JSON.parse(raw); S = o.reset === RESET ? Object.assign(novo(), o) : zerarSeAntigo(o); } } catch (e) {}
+try { const raw = localStorage.getItem(LS); if (raw) { const o = JSON.parse(raw); S = ajustaInicio(o.reset === RESET ? Object.assign(novo(), o) : zerarSeAntigo(o)); } } catch (e) {}
 let db = null, docRef = null, syncMsg = 'Progresso salvo neste aparelho';
 let saveT = null, writing = false, dirty = false;
 function salvar() {
@@ -299,7 +300,7 @@ async function enviar() {
     const snap = await docRef.get();
     const remoto = snap.exists ? snap.data() : null;
     if (remoto && remoto.reset === RESET && (remoto.ts || 0) > (S.ts || 0)) {
-      S = Object.assign(novo(), JSON.parse(JSON.stringify(remoto)));
+      S = ajustaInicio(Object.assign(novo(), JSON.parse(JSON.stringify(remoto))));
       try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {}
       syncMsg = 'Sincronizado na sua conta'; render(); montarTimer();
     } else { syncMsg = 'Sincronizado na sua conta'; if (S.ts) { dirty = true; enviar(); } }
