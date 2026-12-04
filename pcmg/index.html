@@ -377,17 +377,27 @@ function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { co
 
 // ---------- cronograma ----------
 // Dia 15, 30, 45... = simulado. Domingo = revisão. Demais dias = próximo par do ciclo.
-// O cronograma segue o PROGRESSO: S.pos aponta o tópico atual da sequência.
-// Concluiu um tópico → avança no mesmo dia; parou no meio → amanhã continua do mesmo ponto.
+// A MATÉRIA de cada dia é fixa pelo calendário (sequência do ciclo, segunda a sábado).
+// O TÓPICO segue o progresso: é sempre o próximo tópico ainda não concluído daquela matéria.
+// Concluiu um tópico e ainda tem tempo → segue no próximo tópico da MESMA matéria, no mesmo dia.
+function posDoDia(data) { let n = 0; for (let d = S.inicio; d < data; d = addDias(d, 1)) if (parse(d).getDay() !== 0) n++; return n * (S.porDia === 2 ? 2 : 1); }
+function pendentes(m) { return topicosUnicos(m).filter(t => stTop(m, t) !== 2); }
 function sequencia(n) {
   const cic = S.porDia === 2 ? D.ciclo.flat() : D.ciclo1; const cont = {}, out = [];
-  for (let i = 0; i < n; i++) { const m = cic[i % cic.length]; cont[m] = cont[m] || 0; out.push({ i, m, tema: M[m].topicos[cont[m] % M[m].topicos.length] }); cont[m]++; }
+  const base = posDoDia(HOJE()); const pend = {};
+  for (let i = 0; i < n; i++) {
+    const m = cic[i % cic.length]; const todos = topicosUnicos(m);
+    if (i < base) { out.push({ i, m, tema: todos[0] }); continue; }
+    const pl = pend[m] = pend[m] || pendentes(m); const k = cont[m] || 0; cont[m] = k + 1;
+    out.push({ i, m, tema: pl.length ? pl[k % pl.length] : todos[k % todos.length] });
+  }
   return out;
 }
-function atualItem() { return sequencia(S.pos + 1)[S.pos]; }
+function atualItem() { const b = posDoDia(HOJE()); return sequencia(b + 1)[b]; }
+function chaveOnde() { const at = atualItem(); return at.m + '|' + at.tema; }
 function plano(nDias) {
   const out = []; const h = HOJE(); const porDia = S.porDia === 2 ? 2 : 1;
-  const seq = sequencia(S.pos + nDias * porDia + 4); let p = S.pos;
+  const p0 = posDoDia(h); const seq = sequencia(p0 + nDias * porDia + 4); let p = p0;
   for (let i = 0; i < nDias; i++) {
     const data = addDias(S.inicio, i); const wd = parse(data).getDay();
     const feitos = (S.hist[data] || []).map(x => Object.assign({ ok: true }, x));
@@ -396,7 +406,7 @@ function plano(nDias) {
     else if (data < h) d = { data, tipo: 'est', itens: feitos, passado: true };
     else {
       const itens = feitos.slice();
-      const falta = data === h ? Math.max(1, porDia - feitos.length) : porDia;
+      const falta = data === h ? Math.max(1, porDia - new Set(feitos.map(x => x.m)).size) : porDia;
       for (let k = 0; k < falta; k++) itens.push(seq[p++]);
       d = { data, tipo: 'est', itens };
     }
@@ -462,8 +472,8 @@ function sessaoHoje(at, h) {
     ${S.timer ? '' : `<button class="btn pri" style="width:100%;margin:8px 0" data-act="estudar" data-m="${at.m}">▶ Iniciar cronômetro da sessão</button>`}
     ${BLOCOS.map(([t, min], i) => `<div class="blk ${feito(i) ? 'done' : ''}"><button class="chk ${feito(i) ? 'on' : ''}" data-act="bloco" data-m="${at.m}" data-k="${i}" aria-label="Marcar ${t}">${feito(i) ? '✓' : ''}</button><div style="min-width:0"><div class="t"><span class="meta" style="margin-right:6px">${min} min</span>${t}</div><div class="s">${esc(sub[i])}</div></div><div>${acao[i]}</div></div>`).join('')}
     <div class="row" style="border-top:1px solid var(--line);padding-top:10px;margin-top:4px;justify-content:space-between"><span><b>Tempo estudado hoje:</b> <span id="kTempo">${hm(tempoHoje())}</span></span></div>
-    <details class="onde"><summary>Onde parei</summary><input type="text" id="onde" value="${esc(S.onde[S.pos] || '')}" placeholder="Ex.: aula 3, min 20"></details>
-    <button class="btn pri" data-act="concluir" style="width:100%">✓ Concluí este tópico → próxima matéria</button></section>`;
+    <details class="onde"><summary>Onde parei</summary><input type="text" id="onde" value="${esc(S.onde[chaveOnde()] || '')}" placeholder="Ex.: aula 3, min 20"></details>
+    <button class="btn pri" data-act="concluir" style="width:100%">✓ Concluí este tópico → próximo tópico de ${esc(mt.curto)}</button><p class="meta" style="margin:6px 0 0;text-align:center">A matéria do dia não muda. Se sobrar tempo, siga para a próxima aula da mesma matéria.</p></section>`;
 }
 function quizRapido(h) {
   const q = quizDia(h); const fe = q.r.filter(x => x.length >= QN).length; const prox = q.r.findIndex(x => x.length < QN);
@@ -506,7 +516,7 @@ function mcard(m, tema, h) {
   const mt = M[m]; const feito = S.feitos[h] && S.feitos[h][m];
   const t = tempoPor(s => s.d === h && s.m === m)[m] || 0;
   return `<div class="mcard ${feito ? 'feito' : ''}" style="--mc:${mt.cor}">
-    <div class="mhead"><div><div class="label">${S.onde[S.pos] ? 'Continuando de onde parou · ' : ''}Módulo ${mt.mod} · ${mt.q} questões no edital</div><h3 style="margin:2px 0 0">${esc(mt.nome)}</h3></div>${t ? `<span class="chip">${hm(t)}</span>` : ''}</div>
+    <div class="mhead"><div><div class="label">${S.onde[chaveOnde()] ? 'Continuando de onde parou · ' : ''}Módulo ${mt.mod} · ${mt.q} questões no edital</div><h3 style="margin:2px 0 0">${esc(mt.nome)}</h3></div>${t ? `<span class="chip">${hm(t)}</span>` : ''}</div>
     <div class="tema"><span class="label">Tema de hoje</span><br>${esc(tema)}</div>
     <div class="row">
       <button class="btn pri sm" data-act="estudar" data-m="${m}">⏱ Estudar</button>
@@ -522,8 +532,8 @@ function mcard(m, tema, h) {
     </div>
     <details><summary style="cursor:pointer;font-weight:600">🧠 Mapa mental da matéria</summary>${mapaMental(m)}</details>
     ${roteiro(m, h)}
-    <div><label class="label" for="onde">Onde parei (aparece amanhã se não terminar hoje)</label><input type="text" id="onde" value="${esc(S.onde[S.pos] || '')}" placeholder="Ex.: aula 3, min 20 · resumo até teorias do conflito" style="width:100%;margin-top:6px"></div>
-    <div class="row"><button class="btn" data-act="qdia" data-m="${m}">📝 Questões do dia: ${feitasDoDia(m, h)}/${questoesDoDia(m, h).length}</button><select data-act="meta" aria-label="Meta de questões por dia" style="border-radius:999px">${[15, 20, 30].map(n => `<option value="${n}" ${qdiaN() === n ? 'selected' : ''}>${n} por dia</option>`).join('')}</select><button class="btn pri" data-act="concluir">✓ Concluí este tópico → próxima matéria</button></div>
+    <div><label class="label" for="onde">Onde parei (aparece amanhã se não terminar hoje)</label><input type="text" id="onde" value="${esc(S.onde[chaveOnde()] || '')}" placeholder="Ex.: aula 3, min 20 · resumo até teorias do conflito" style="width:100%;margin-top:6px"></div>
+    <div class="row"><button class="btn" data-act="qdia" data-m="${m}">📝 Questões do dia: ${feitasDoDia(m, h)}/${questoesDoDia(m, h).length}</button><select data-act="meta" aria-label="Meta de questões por dia" style="border-radius:999px">${[15, 20, 30].map(n => `<option value="${n}" ${qdiaN() === n ? 'selected' : ''}>${n} por dia</option>`).join('')}</select><button class="btn pri" data-act="concluir">✓ Concluí este tópico → próximo tópico</button></div>
   </div>`;
 }
 // Roteiro do dia (o que fazer), com tempo estimado. Cada etapa pode ser marcada.
@@ -708,7 +718,8 @@ function vCrono() {
     const d = pq[i]; const cls = data === h ? ' qh' : '';
     if (d.tipo === 'rev') return `<td class="qr${cls}"><b>Resumão</b><small>revisão + mapa</small></td>`;
     const fim = d.itens.length && d.itens.every(x => pctMat(x.m) === 100);
-    return `<td class="${(cls + (fim ? ' qok' : '')).trim()}">${d.itens.map(x => `<b>${esc(M[x.m].curto)}${x.ok ? ' ✓' : ''}</b>${pctMat(x.m) === 100 ? '<small>concluída</small>' : ''}`).join('<br>')}</td>`;
+    const uni = d.itens.filter((x, k) => d.itens.findIndex(y => y.m === x.m) === k);
+    return `<td class="${(cls + (fim ? ' qok' : '')).trim()}">${uni.map(x => `<b>${esc(M[x.m].curto)}${x.ok ? ' ✓' : ''}</b>${pctMat(x.m) === 100 ? '<small>concluída</small>' : ''}`).join('<br>')}</td>`;
   };
   const nSims = nSimsAteProva();
   const simDaSemana = seg => {
@@ -733,8 +744,8 @@ function vCrono() {
   <div class="panel"><h3>Peso de cada matéria no ciclo</h3><div class="tscroll"><table><thead><tr><th>Matéria</th><th>Módulo</th><th>Questões no edital</th><th>Dias por ciclo</th></tr></thead><tbody>${resumo}</tbody></table></div></div>`;
 }
 AFTER.resumos = () => ligarNotas();
-AFTER.hoje = () => { ligarNotas(); const o = $('#onde'); if (o) o.onchange = () => { S.onde[S.pos] = o.value.trim(); salvar(); toast('Anotado'); }; };
-AFTER.cronograma = () => { $('#cPor').onchange = e => { S.porDia = +e.target.value; salvar(); render(); S.pos = 0; toast('Cronograma atualizado: recomeça do primeiro tópico do novo ciclo'); }; const i = $('#cIni'); i.onchange = () => { if (i.value) { S.inicio = i.value; salvar(); render(); toast('Início alterado'); } }; };
+AFTER.hoje = () => { ligarNotas(); const o = $('#onde'); if (o) o.onchange = () => { S.onde[chaveOnde()] = o.value.trim(); salvar(); toast('Anotado'); }; };
+AFTER.cronograma = () => { $('#cPor').onchange = e => { S.porDia = +e.target.value; salvar(); render(); toast('Cronograma atualizado'); }; const i = $('#cIni'); i.onchange = () => { if (i.value) { S.inicio = i.value; salvar(); render(); toast('Início alterado'); } }; };
 
 // ---------- MATÉRIAS ----------
 function vMaterias() {
@@ -813,13 +824,18 @@ function vQuestoes() {
   if (!q) return `<h2>Banco de questões</h2>${filtros}<div class="panel empty">${UI.qErr ? 'Nenhuma questão errada nesse filtro. Bom sinal.' : 'Nenhuma questão nesse filtro.'}</div>${nota}`;
   const r = UI.resposta;
   const alts = ordemAlts(q).map(i => { const t = q.a[i]; let cls = ''; if (r != null) { if (i === q.c) cls = 'certa'; else if (i === r) cls = 'errada'; } return `<button class="alt ${cls}" data-act="resp" data-i="${i}" ${r != null ? 'disabled' : ''}><span class="lt">${lt(q, i)}</span><span>${esc(t)}</span></button>`; }).join('');
+  if (UI.qFim && (UI.qModo === 'dia' || UI.qModo === 'erros')) {
+    const okN = ids.filter(id => { const b = baseId(id); return S.resp[b] && S.resp[b].ok; }).length;
+    return `<h2>${UI.qModo === 'dia' ? 'Questões do dia' : 'Revisão de erros'}</h2><div class="panel" style="text-align:center"><h3>✓ Você respondeu as ${ids.length} questões${UI.qModo === 'dia' ? ' do que estudou hoje' : ''}</h3><p class="sub">${UI.qModo === 'dia' ? 'São todas as questões do banco sobre os tópicos que você já estudou. As que você errou voltam no caderno de erros, em outro formato.' : 'As que você errou de novo voltam amanhã.'}</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="qhoje">Voltar para Hoje</button><button class="btn" data-act="qrefazer">Refazer estas questões</button></div></div>`;
+  }
   const hist = S.resp[q.id];
-  const blocoDia = UI.qDia ? `<div class="panel" style="margin-bottom:14px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><span><b>Questões do dia · ${esc(M[UI.qDia].curto)}</b> <span class="meta">${feitasDoDia(UI.qDia, HOJE())}/${ids.length} respondidas</span></span><button class="btn sm" data-act="qsair">Sair do bloco do dia</button></div>` : '';
-  return `<h2>Banco de questões</h2>${blocoDia}${UI.qDia ? '' : filtros}
+  const blocoDia = UI.qDia ? `<div class="panel" style="margin-bottom:14px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><span><b>Questões do dia · ${esc(M[UI.qDia].curto)}</b> <span class="meta">${feitasDoDia(UI.qDia, HOJE())}/${ids.length} respondidas · só do que você estudou</span></span><button class="btn sm" data-act="qsair">Sair do bloco do dia</button></div>` : '';
+  const blocoErr = UI.qModo === 'erros' ? `<div class="panel" style="margin-bottom:14px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><span><b>Revisão de erros</b> <span class="meta">${ids.length} questão(ões): cada erro volta em outro formato + uma parecida</span></span><button class="btn sm" data-act="qsair">Sair</button></div>` : '';
+  return `<h2>${UI.qModo === 'dia' ? 'Questões do dia' : UI.qModo === 'erros' ? 'Revisão de erros' : 'Banco de questões'}</h2>${blocoDia}${blocoErr}${UI.qModo ? '' : filtros}
   <div class="panel q"><div class="row" style="justify-content:space-between"><span>${chip(q.m)} ${tagQ(q)}</span><span class="meta">Questão ${UI.qIdx + 1} de ${ids.length}${hist ? ' · já respondida ' + hist.n + '×' : ''}</span></div>
   <div class="enun">${esc(q.e)}</div><div class="alts">${alts}</div>
   ${r != null ? `<div class="exp ${r === q.c ? '' : 'err'}"><b>${r === q.c ? 'Correta.' : 'Errada. Gabarito: ' + (q.ce ? q.a[q.c] : LETRAS[q.c]) + '.'}</b> ${esc(q.x)}</div>` : ''}
-  <div class="row" style="justify-content:space-between"><button class="btn" data-act="qprev" ${UI.qIdx ? '' : 'disabled'}>← Anterior</button><button class="btn pri" data-act="qnext">${UI.qIdx + 1 < ids.length ? 'Próxima →' : 'Recomeçar'}</button></div></div>${nota}`;
+  <div class="row" style="justify-content:space-between"><button class="btn" data-act="qprev" ${UI.qIdx ? '' : 'disabled'}>← Anterior</button><button class="btn pri" data-act="qnext" ${r == null && UI.qModo ? 'disabled' : ''}>${UI.qIdx + 1 < ids.length ? 'Próxima →' : UI.qModo ? 'Finalizar ✓' : 'Voltar à 1ª questão'}</button></div></div>${nota}`;
 }
 AFTER.questoes = () => {
   if (!$('#qMat')) return;
@@ -996,16 +1012,16 @@ document.addEventListener('click', e => {
   if (a === 'estudar') { iniciarTimer(m); }
   else if (a === 'feito') { const h = HOJE(); S.feitos[h] = S.feitos[h] || {}; S.feitos[h][m] = el.checked; salvar(); render(); }
   else if (a === 'vermat') { UI.mat = m; }
-  else if (a === 'vqs') { UI.qDia = null; UI.qMat = m; UI.qErr = false; UI.qLista = null; UI.resposta = null; }
+  else if (a === 'vqs') { UI.qDia = null; UI.qModo = null; UI.qFim = false; UI.qMat = m; UI.qErr = false; UI.qLista = null; UI.resposta = null; }
   else if (a === 'erradas') { UI.qMat = ''; UI.qErr = true; UI.qLista = null; UI.resposta = null; location.hash = '#questoes'; }
   else if (a === 'qzgo') { const r = +el.dataset.r; const d = HOJE(); const q = quizDia(d); if (q.r[r].length >= QN) { QZ = null; render(); return; } const itens = montarQuiz(d, r); QZ = { r, itens, i: q.r[r].length, resp: null }; location.hash = '#quiz'; render(); }
   else if (a === 'qzresp') { const it = QZ.itens[QZ.i]; const i = +el.dataset.i; QZ.resp = i; const d = HOJE(); const q = quizDia(d); q.r[QZ.r].push(i === it.c); S.quiz[d] = q; if (i !== it.c && it.fid) { S.cards[it.fid] = { b: 1, due: d, t: Date.now() }; } if (it.base) marcarResp(it.base, i === it.c); salvar(); render(); }
   else if (a === 'qznext') { QZ.i++; QZ.resp = null; render(); }
   else if (a === 'passo') { const h = HOJE(); S.feitos[h] = S.feitos[h] || {}; const k = m + '#' + el.dataset.k; S.feitos[h][k] = !S.feitos[h][k]; salvar(); render(); }
-  else if (a === 'qdia') { const h = HOJE(); UI.qLista = questoesDoDia(m, h).slice(); UI.qIdx = Math.min(feitasDoDia(m, h), UI.qLista.length - 1); UI.qDia = m; UI.qMat = ''; UI.qErr = false; UI.resposta = null; location.hash = '#questoes'; render(); }
-  else if (a === 'cerros') { const l = cadernoErros(null, 40); if (!l.length) { toast('Nenhum erro para revisar hoje'); return; } UI.qLista = l; UI.qIdx = 0; UI.qDia = null; UI.resposta = null; if (location.hash !== '#questoes') location.hash = '#questoes'; else render(); }
-  else if (a === 'qsair') { UI.qDia = null; UI.qLista = null; UI.resposta = null; render(); }
-  else if (a === 'concluir') { const h = HOJE(); const at = atualItem(); S.hist[h] = (S.hist[h] || []).concat([{ m: at.m, tema: at.tema }]); S.top[at.m + '|' + at.tema] = 2; delete S.onde[S.pos]; S.pos++; if (S.timer && S.timer.m === at.m) fecharSessao(); const nx = atualItem(); $('#tMat').value = nx.m; salvar(); atualizarTimer(); render(); window.scrollTo(0, 0); toast('Tópico concluído. Próximo: ' + M[nx.m].curto); }
+  else if (a === 'qdia') { const h = HOJE(); UI.qLista = questoesDoDia(m, h).slice(); const fh = (S.qfeitas || {})[h] || {}; const pend = UI.qLista.findIndex(id => !fh[id] && !(S.resp[id] && S.resp[id].d === h)); UI.qIdx = Math.max(0, pend); UI.qFim = pend < 0; UI.qModo = 'dia'; UI.qDia = m; UI.qMat = ''; UI.qErr = false; UI.resposta = null; location.hash = '#questoes'; render(); }
+  else if (a === 'cerros') { const l = cadernoErros(null, 40); if (!l.length) { toast('Nenhum erro para revisar hoje'); return; } UI.qLista = l; UI.qIdx = 0; UI.qDia = null; UI.qModo = 'erros'; UI.qFim = false; UI.resposta = null; if (location.hash !== '#questoes') location.hash = '#questoes'; else render(); }
+  else if (a === 'qsair') { UI.qDia = null; UI.qModo = null; UI.qFim = false; UI.qLista = null; UI.resposta = null; render(); }
+  else if (a === 'concluir') { const h = HOJE(); const at = atualItem(); S.hist[h] = (S.hist[h] || []).concat([{ m: at.m, tema: at.tema }]); S.top[at.m + '|' + at.tema] = 2; delete S.onde[at.m + '|' + at.tema]; const nx = atualItem(); $('#tMat').value = nx.m; salvar(); atualizarTimer(); render(); window.scrollTo(0, 0); toast('Tópico concluído. Próximo tópico de ' + M[nx.m].curto + ': ' + nx.tema); }
   else if (a === 'abrirtop') { UI.mat2 = m; UI.top = { m, t: el.dataset.t, sec: 0 }; if (location.hash !== '#materias') location.hash = '#materias'; else render(); window.scrollTo(0, 0); }
   else if (a === 'vermat2') { UI.mat2 = m; UI.top = null; if (location.hash !== '#materias') location.hash = '#materias'; else render(); window.scrollTo(0, 0); }
   else if (a === 'simmark') { const n = +el.dataset.n; S.simFeito = S.simFeito || {}; if (simFeito(n)) S.simFeito[n] = false; else S.simFeito[n] = true; salvar(); render(); toast(simFeito(n) ? 'Simulado ' + n + ' marcado como feito' : 'Simulado ' + n + ' desmarcado'); }
@@ -1019,7 +1035,9 @@ document.addEventListener('click', e => {
   else if (a === 'addlink') { const n = $('#lN').value.trim(), u = safeUrl($('#lU').value.trim()); if (!n || !u) { toast('Informe o nome e um link https://'); return; } (S.links[UI.mat] = S.links[UI.mat] || []).unshift({ n, u }); salvar(); render(); toast('Link adicionado'); }
   else if (a === 'rmlink') { S.links[UI.mat].splice(+el.dataset.i, 1); salvar(); render(); }
   else if (a === 'resp') { const q = getQ(UI.qLista[UI.qIdx]); const i = +el.dataset.i; UI.resposta = i; marcarResp(q.base || q.id, i === q.c); S.qfeitas = S.qfeitas || {}; const hq = HOJE(); S.qfeitas = { [hq]: Object.assign({}, S.qfeitas[hq], { [q.id]: true }) }; salvar(); render(); }
-  else if (a === 'qnext') { UI.resposta = null; if (UI.qIdx + 1 < UI.qLista.length) UI.qIdx++; else if (UI.qDia) { toast('Bloco do dia concluído'); UI.qDia = null; UI.qLista = null; location.hash = '#hoje'; } else UI.qLista = null; render(); }
+  else if (a === 'qnext') { UI.resposta = null; if (UI.qIdx + 1 < UI.qLista.length) UI.qIdx++; else if (UI.qModo === 'dia' || UI.qModo === 'erros') UI.qFim = true; else UI.qIdx = 0; render(); window.scrollTo(0, 0); }
+  else if (a === 'qrefazer') { UI.qIdx = 0; UI.qFim = false; UI.resposta = null; render(); }
+  else if (a === 'qhoje') { UI.qDia = null; UI.qModo = null; UI.qFim = false; UI.qLista = null; UI.resposta = null; location.hash = '#hoje'; }
   else if (a === 'qprev') { UI.resposta = null; UI.qIdx = Math.max(0, UI.qIdx - 1); render(); }
   else if (a === 'virar') { UI.fVerso = !UI.fVerso; render(); }
   else if (a === 'fok' || a === 'ferr') { const id = el.dataset.id; const c = S.cards[id] || { b: 0 }; const b = a === 'fok' ? Math.min(5, c.b + 1) : 1; S.cards[id] = { b, due: addDias(HOJE(), a === 'fok' ? INTERV[b] : 0) }; if (a === 'ferr') { const f = D.flash.find(x => x.id === id); S.cards[id].due = HOJE(); S.cards[id].t = Date.now(); } UI.fVerso = false; salvar(); ordenarErrados(); render(); }
