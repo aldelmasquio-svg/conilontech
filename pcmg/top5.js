@@ -199,6 +199,17 @@
     [12, 'Para Günther Jakobs, a pena serve para reafirmar a vigência da norma violada, restabelecendo a confiança da sociedade no Direito.\nTrata-se da teoria da prevenção', ['especial positiva.', 'especial negativa.', 'geral negativa.', 'geral positiva.', 'retributiva.'], 3, 'Geral positiva (integradora): reafirmar a norma e a confiança no ordenamento.']
   ];
   NQ.forEach(([ti, e, a, c, x, longa], i) => D.questoes.push({ id: 'cr-' + i, m: 'crim', e, a, c, x, tp: T[ti], longa: !!longa }));
+
+  // Flashcards de Criminologia por tópico.
+  [[0, 'Criminologia: natureza', 'Ciência EMPÍRICA e INTERDISCIPLINAR (ciência do ser).'], [0, 'Criminologia: método', 'Empírico e INDUTIVO (observa a realidade). Direito Penal: normativo e dedutivo.'], [0, 'Criminologia: 4 objetos', 'Delito, delinquente, vítima e controle social.'], [0, 'Criminologia: o saber é exato?', 'Não: é saber científico PROVÁVEL, aberto a revisão.'], [0, 'Criminologia: função', 'Diagnóstico científico do crime para prevenção, intervenção no infrator e avaliação das respostas do Estado.'],
+   [1, 'Política Criminal', 'PONTE: transforma os dados da Criminologia em estratégias e propostas de lei.'], [1, 'Ciência conjunta do Direito Penal', 'Von Liszt: Criminologia + Política Criminal + Dogmática Penal.'],
+   [2, 'Controle social informal', 'Família, escola, igreja, trabalho, opinião pública. Atua primeiro.'], [2, 'Controle social formal', 'Polícia (1ª seleção), MP (2ª), Judiciário (3ª). Seletivo e subsidiário.'],
+   [10, 'Modelo restaurador', 'Reparação do dano e conciliação entre vítima, autor e comunidade.'], [10, 'Modelo dissuasório', 'Castigo que intimida; foco no Estado e no infrator.'], [10, 'Modelo ressocializador', 'Intervém no infrator para reinseri-lo (LEP, art. 1º).'],
+   [12, 'Prevenção geral negativa', 'Intimidar a sociedade (Feuerbach).'], [12, 'Prevenção geral positiva', 'Reafirmar a vigência da norma (Jakobs, Welzel).'], [12, 'Teoria adotada pelo CP (art. 59)', 'Mista: reprovação + prevenção.'],
+   [13, 'Cifra amarela', 'Crimes de funcionário público com violência não denunciados por medo (PCMG 2025).'], [14, 'Direito Penal do Inimigo', 'Günther JAKOBS (não Roxin).'], [14, 'Tolerância Zero', 'Nova York, anos 1990; base nas janelas quebradas.']
+  ].forEach(([ti, f, v], i) => D.flash.push({ id: 'fcr' + i, m: 'crim', f, v, tp: T[ti] }));
+  const FTAG = { f68: 0, f69: 5, f70: 8, f71: 9, f72: 11, f73: 13 };
+  D.flash.forEach(f => { if (f.id in FTAG) f.tp = T[FTAG[f.id]]; });
   const nomes = new Set(N.map(x => x[0]));
   R.crim = R.crim.filter(x => !nomes.has(x[0])).concat(N);
 })();

@@ -418,7 +418,7 @@ function tempoHoje() { const h = HOJE(); return Object.values(tempoPor(s => s.d 
 
 // ---------- flashcards ----------
 function materiasBase() { const set = new Set(); Object.values(S.hist || {}).forEach(l => l.forEach(x => set.add(x.m))); set.add(atualItem().m); return [...set]; }
-function cardsDevidos(m) { const h = HOJE(); const base = materiasBase(); return D.flash.filter(f => base.includes(f.m) && (!m || f.m === m) && (!S.cards[f.id] || S.cards[f.id].due <= h)); }
+function cardsDevidos(m) { const h = HOJE(); return D.flash.filter(f => cardEstudado(f) && (!m || f.m === m) && (!S.cards[f.id] || S.cards[f.id].due <= h)); }
 
 // ---------- roteamento ----------
 const VIEWS = { hoje: vHoje, cronograma: vCrono, materias: vMaterias, questoes: vQuestoes, quiz: vQuiz, resumos: vResumos, treinar: vTreinar, mais: vMais, flashcards: vFlash, simulados: vSim, leiseca: vLei, desempenho: vDes };
@@ -581,6 +581,21 @@ function temaDaQuestao(q) {
   topicosUnicos(q.m).forEach(t => { const secs = (D.resumos[q.m] || []).filter(s => s[0].replace('★ ', '').toLowerCase() === t.toLowerCase()); const kt = chaves(t + ' ' + secs.map(s => s[1].join(' ')).join(' ')); let n = 0; kq.forEach(w => { if (kt.has(w)) n++; }); if (n > bs) { bs = n; best = t; } });
   return (_tp[q.id] = bs >= 3 ? best : null);
 }
+function temaDoCard(f) {
+  if (f.tp) return f.tp; const key = 'f:' + f.id; if (key in _tp) return _tp[key];
+  const kq = chaves(f.f + ' ' + f.v); let best = null, bs = 0;
+  topicosUnicos(f.m).forEach(t => { const secs = (D.resumos[f.m] || []).filter(s => s[0].replace('★ ', '').toLowerCase() === t.toLowerCase()); const kt = chaves(t + ' ' + secs.map(s => s[1].join(' ')).join(' ')); let n = 0; kq.forEach(w => { if (kt.has(w)) n++; }); if (n > bs) { bs = n; best = t; } });
+  return (_tp[key] = bs >= 2 ? best : null);
+}
+// Tópicos já estudados: os concluídos, os registrados no histórico e o tópico atual do cronograma.
+function topicosEstudados(m) {
+  const set = new Set(); Object.values(S.hist || {}).forEach(l => l.forEach(x => { if (x.m === m) set.add(x.tema); }));
+  const at = atualItem(); if (at.m === m && HOJE() >= S.inicio) set.add(at.tema);
+  topicosUnicos(m).forEach(t => { if (stTop(m, t) === 2) set.add(t); });
+  return set;
+}
+function questaoEstudada(q) { const t = temaDaQuestao(q); return !!t && topicosEstudados(q.m).has(t); }
+function cardEstudado(f) { const t = temaDoCard(f); return !!t && topicosEstudados(f.m).has(t); }
 function questoesDoTema(m, t) { return D.questoes.filter(q => q.m === m && temaDaQuestao(q) === t); }
 // Questões do dia: SÓ do que já foi estudado. 1º o tópico do dia; depois os tópicos já estudados da matéria; e os erros.
 function questoesDoDia(m, h) {
@@ -589,7 +604,7 @@ function questoesDoDia(m, h) {
   const tema = hoje[hoje.length - 1] || '';
   const k = h + '|' + m + '|' + qdiaN() + '|t:' + tema; S.qdia = S.qdia || {};
   if (S.qdia[k]) return S.qdia[k];
-  const estudados = new Set(hoje.concat(topicosUnicos(m).filter(t => stTop(m, t) >= 1)));
+  const estudados = new Set(hoje.concat([...topicosEstudados(m)]));
   const prio = q => (S.resp[q.id] ? 0 : 4) + (q.fgv ? 2 : 0) + (q.longa ? 1 : 0);
   const doDia = D.questoes.filter(q => q.m === m && hoje.includes(temaDaQuestao(q))).sort((a, b) => prio(b) - prio(a));
   const outros = shuffle(D.questoes.filter(q => q.m === m && !doDia.includes(q) && estudados.has(temaDaQuestao(q))));
@@ -753,7 +768,7 @@ function vTopico() {
   if (sec === 0) box = linksDe(m).map(l => `<div class="row" style="justify-content:space-between"><a class="btn" href="${l.u}" target="_blank" rel="noopener">▶ ${esc(l.n)}</a></div>${l.obs ? `<div class="obs-red"><b>⚠ Aula de cerca de 4 anos. O que mudou desde então:</b><ul>${l.obs.map(o => `<li>${esc(o)}</li>`).join('')}</ul></div>` : ''}`).join('') + `<p class="meta" style="margin:0">Procure no canal a aula deste tópico: <b>${esc(t)}</b>.</p>`;
   if (sec === 1) box = secs.map(([tt, itens]) => `<div class="res-sec"><div class="label">${esc(tt.replace('★ ', ''))}</div><ul>${itens.map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>`).join('') + (mt.lei ? `<p style="margin:0"><a href="${mt.lei.u}" target="_blank" rel="noopener">Lei seca: ${esc(mt.lei.n)} ↗</a></p>` : '') + (mt.lei2 ? `<p style="margin:4px 0 0"><a href="${mt.lei2.u}" target="_blank" rel="noopener">Lei seca: ${esc(mt.lei2.n)} ↗</a></p>` : '');
   if (sec === 2) box = `<p style="margin:0">Questões só sobre o que você estudou: primeiro deste tópico (${esc(t)}), depois dos tópicos de ${esc(mt.curto)} que você já estudou e dos seus erros.</p><button class="btn pri" data-act="qdia" data-m="${m}">Fazer questões (${feitasDoDia(m, HOJE())}/${questoesDoDia(m, HOJE()).length})</button>${(() => { const n = questoesDoTema(m, t).length; return `<p class="meta" style="margin:8px 0 0">${n} questão(ões) do banco são deste tópico.</p>`; })()}`;
-  if (sec === 3) box = `<p style="margin:0">${D.flash.filter(f => f.m === m).length} cartões de ${esc(mt.curto)}.</p><button class="btn pri" data-act="flashmat" data-m="${m}">Abrir flashcards</button>`;
+  if (sec === 3) box = `<p style="margin:0">${D.flash.filter(f => f.m === m && temaDoCard(f) === t).length} cartões deste tópico. Nos flashcards só entram os tópicos que você já estudou.</p><button class="btn pri" data-act="flashmat" data-m="${m}">Abrir flashcards</button>`;
   if (sec === 4) box = `<div class="mm"><div class="mm-centro">${esc(corta(t, 40))}</div><div class="mm-ramos">${secs.map(([tt, itens]) => `<div class="mm-ramo"><b>${esc(corta(tt.replace('★ ', ''), 48))}</b><ul>${itens.slice(0, 4).map(i => `<li>${esc(corta(i, 80))}</li>`).join('')}</ul></div>`).join('')}</div></div><p class="meta" style="margin:0">Olhe 1 minuto, feche e redesenhe de memória no caderno.</p>`;
   const prox = sec + 1 < SECS.length ? sec + 1 : null;
   return `<div class="stack"><button class="crumb" data-act="voltar" data-n="materia">‹ ${esc(mt.nome)}</button>
@@ -906,20 +921,26 @@ function montarQuiz(data, r) {
   const mats = materiasEstudadas();
   // matérias com pior acerto pesam mais
   const peso = m => { let t = 0, o = 0; Object.entries(S.resp).forEach(([id, x]) => { const q = D.questoes.find(y => y.id === id); if (q && q.m === m) { t++; if (x.ok) o++; } }); return t ? 1 + (1 - o / t) * 2 : 1.5; };
-  const cards = D.flash.filter(f => mats.includes(f.m));
-  const ces = D.questoes.filter(q => q.ce && mats.includes(q.m));
+  const cards = D.flash.filter(f => mats.includes(f.m) && cardEstudado(f));
+  const ces = D.questoes.filter(q => q.ce && mats.includes(q.m) && questaoEstudada(q));
+  const qs = D.questoes.filter(q => !q.ce && mats.includes(q.m) && questaoEstudada(q));
   const pool = [];
-  cards.forEach(f => { const w = peso(f.m) + (S.cards[f.id] && S.cards[f.id].b <= 1 ? 1.5 : 0); ['mc', 'rev', 'vf'].forEach(t => pool.push({ t, f, w: w * rand() })); });
+  cards.forEach(f => { const w = peso(f.m) + (S.cards[f.id] && S.cards[f.id].b <= 1 ? 1.5 : 0); (cards.filter(g => g.m === f.m).length >= 3 ? ['mc', 'rev', 'vf'] : ['vf']).forEach(t => pool.push({ t, f, w: w * rand() })); });
   ces.forEach(q => pool.push({ t: 'ce', q, w: peso(q.m) * rand() * 1.2 }));
+  qs.forEach(q => pool.push({ t: 'q', q, w: peso(q.m) * rand() }));
   errosDevidos(mats).slice(0, 2).forEach((id, n) => { const q = D.questoes.find(x => x.id === id); const r = S.rev[id]; const k = q.ce ? null : (rand() < 0.5 ? q.c : (q.c + 1 + Math.floor(rand() * (q.a.length - 1))) % q.a.length); pool.push({ t: 'err', q, k, w: 99 - n }); });
   pool.sort((a, b) => b.w - a.w);
   const usados = new Set(), itens = [];
   for (const p of pool) { const k = p.f ? p.f.id : p.q.id; if (usados.has(k)) continue; usados.add(k); itens.push(p); if (itens.length === QN) break; }
+  // Pouco conteúdo estudado ainda: repete os mesmos itens em outros formatos até completar a rodada.
+  for (const p of pool) { if (itens.length >= QN) break; if (!itens.includes(p)) itens.push(p); }
+  for (let i = 0; itens.length && itens.length < QN; i++) itens.push(itens[i]);
   return itens.map(p => {
     if (p.t === 'ce') return { t: 'ce', m: p.q.m, e: p.q.e, a: ['Certo', 'Errado'], c: p.q.c, x: p.q.x };
+    if (p.t === 'q') return { t: 'q', m: p.q.m, e: p.q.e, a: p.q.a, c: p.q.c, x: p.q.x };
     if (p.t === 'err') { const q = p.q; if (q.ce) return { t: 'err', m: q.m, e: q.e, a: ['Certo', 'Errado'], c: q.c, x: q.x, base: q.id }; const v = getQ('jul:' + q.id + ':' + p.k); return { t: 'err', m: q.m, e: v.e, a: v.a, c: v.c, x: v.x, base: q.id }; }
-    const f = p.f; const outros = rshuffle(D.flash.filter(g => g.id !== f.id && (g.m === f.m)), rand);
-    const extra = rshuffle(D.flash.filter(g => g.id !== f.id && g.m !== f.m), rand);
+    const f = p.f; const outros = rshuffle(cards.filter(g => g.id !== f.id && g.m === f.m), rand);
+    const extra = rshuffle(cards.filter(g => g.id !== f.id && g.m !== f.m), rand);
     const dist = outros.concat(extra).slice(0, 3);
     if (p.t === 'vf') {
       const troca = rand() < 0.5 && dist.length; const resp = troca ? dist[0].v : f.v;
@@ -933,7 +954,7 @@ function montarQuiz(data, r) {
     return { t: 'mc', m: f.m, e: f.f, a: ops.map(o => o.v), c: ops.indexOf(f), x: f.v, fid: f.id };
   });
 }
-const TIPO = { err: 'Revisão de erro: julgue (certo ou errado)', mc: 'Qual é a resposta?', rev: 'Qual é a pergunta para esta resposta?', vf: 'Verdadeiro ou falso: a resposta está certa?', ce: 'Certo ou errado (estilo Cebraspe)' };
+const TIPO = { q: 'Questão do que você estudou', err: 'Revisão de erro: julgue (certo ou errado)', mc: 'Qual é a resposta?', rev: 'Qual é a pergunta para esta resposta?', vf: 'Verdadeiro ou falso: a resposta está certa?', ce: 'Certo ou errado (estilo Cebraspe)' };
 function quizDia(d) { S.quiz = S.quiz || {}; return S.quiz[d] || { r: [[], [], []] }; }
 function rodadaAtual() { const hr = new Date().getHours(); return hr < 12 ? 0 : hr < 18 ? 1 : 2; }
 function quizCard() {
