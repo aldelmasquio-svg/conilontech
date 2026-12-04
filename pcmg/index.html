@@ -93,7 +93,8 @@ select, input[type=date], input[type=text], input[type=url], textarea { border: 
 .quadro td.qh small { color: #e6f5ec }
 .quadro td.qv { color: #bbb }
 .quadro .qsim { border-left: 3px solid #111 }
-.quadro td.qsim:not(.qv) { background: #f2f2f2 }
+.quadro td.qsim:not(.qv) { background: #111; color: #fff }
+.quadro td.qsim:not(.qv) small { color: #ccc }
 .quadro td.qok { background: #1d5fd1; color: #fff }
 .quadro td.qok small { color: #dbe6fb }
 .leg { display: inline-block; width: 11px; height: 11px; border-radius: 3px; vertical-align: -1px }
@@ -106,6 +107,7 @@ select, input[type=date], input[type=text], input[type=url], textarea { border: 
 .ms.ok .qbar span { background: #fff }
 .simlist { margin: 0; padding-left: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px }
 .simlist li { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 14px }
+.simlist li.px { border: 2px solid #111 }
 .simlist li.hj { background: #2e9e5b; color: #fff; border-color: #2e9e5b }
 .day.hoje { background: #dff3e6; border-radius: 8px; box-shadow: inset 3px 0 0 #2e9e5b }
 .day .dt { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px }
@@ -383,8 +385,7 @@ function plano(nDias) {
     const data = addDias(S.inicio, i); const wd = parse(data).getDay();
     const feitos = (S.hist[data] || []).map(x => Object.assign({ ok: true }, x));
     let d;
-    if ((i + 1) % 15 === 0) d = { data, tipo: 'sim', n: (i + 1) / 15, itens: feitos };
-    else if (wd === 0) d = { data, tipo: 'rev', itens: feitos };
+    if (wd === 0) d = { data, tipo: 'rev', itens: feitos };
     else if (data < h) d = { data, tipo: 'est', itens: feitos, passado: true };
     else {
       const itens = feitos.slice();
@@ -392,6 +393,7 @@ function plano(nDias) {
       for (let k = 0; k < falta; k++) itens.push(seq[p++]);
       d = { data, tipo: 'est', itens };
     }
+    const sn = simNumDe(data); if (sn) { d.sim = sn; d.n = sn; }
     d.par = d.itens.map(x => x.m); d.temas = d.itens.map(x => x.tema);
     out.push(d);
   }
@@ -413,7 +415,7 @@ function cardsDevidos(m) { const h = HOJE(); const base = materiasBase(); return
 
 // ---------- roteamento ----------
 const VIEWS = { hoje: vHoje, cronograma: vCrono, materias: vMaterias, questoes: vQuestoes, quiz: vQuiz, resumos: vResumos, treinar: vTreinar, mais: vMais, flashcards: vFlash, simulados: vSim, leiseca: vLei, desempenho: vDes };
-let UI = { mat: 'port', qMat: '', qOrig: '', qErr: false, qIdx: 0, qLista: null, fMat: '', fVerso: false, fIdx: 0, sim: null, semanas: 6 };
+let UI = { mat: 'port', qMat: '', qOrig: '', qErr: false, qIdx: 0, qLista: null, fMat: '', fVerso: false, fIdx: 0, sim: null, semanas: 8 };
 function rota() { const h = (location.hash || '#hoje').slice(1); return VIEWS[h] ? h : 'hoje'; }
 function render() {
   const r = rota();
@@ -429,12 +431,12 @@ window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); }
 function vHoje() {
   const h = HOJE(); const dia = diaDe(h); const at = atualItem(); const mt = M[at.m];
   const nDia = Math.max(1, Math.round((parse(h) - parse(S.inicio)) / 864e5) + 1);
-  const prox = plano(400).find(d => d.tipo === 'sim' && d.data >= h); const dSim = prox ? Math.round((parse(prox.data) - parse(h)) / 864e5) : 0;
+  const prox = plano(400).find(d => d.sim && d.data >= h); const dSim = prox ? Math.round((parse(prox.data) - parse(h)) / 864e5) : 0;
   const hero = `<section class="hero"><div class="eyebrow">Dia ${nDia} · Estudo pré-edital · FGV</div>
     <div class="row" style="gap:14px"><div class="big">${dSim}</div><div style="flex:1;min-width:0"><b>${dSim === 1 ? 'dia' : 'dias'} até o próximo simulado</b><div style="opacity:.8">${prox ? br(prox.data) : ''} · 70 questões em 4h</div></div></div>
     <button class="btn inv" data-act="abrirtop" data-m="${at.m}" data-t="${esc(at.tema)}">Continuar de onde parei: ${esc(mt.curto)} · ${esc(corta(at.tema, 42))}</button><a href="#cronograma" style="display:block;text-align:center;margin-top:10px;color:inherit;font-size:14px">Ver quadro da semana (seg a dom) ›</a></section>`;
   let especial = '';
-  if (dia.tipo === 'sim') especial = `<section class="panel"><h3>Hoje é dia de simulado nº ${dia.n}</h3><p class="meta" style="margin:0 0 10px">Faça de uma vez, em 4 horas, como na prova.</p><a class="btn pri" href="#simulados">Abrir simulado</a></section>`;
+  if (dia.sim) especial = `<section class="panel"><h3>Hoje é dia de simulado nº ${dia.n}</h3><p class="meta" style="margin:0 0 10px">Faça de uma vez, em 4 horas, como na prova.</p><a class="btn pri" href="#simulados">Abrir simulado</a></section>`;
   if (dia.tipo === 'rev') especial = resumaoPanel(h);
   return `<div class="stack">${hero}${especial}${sessaoHoje(at, h)}${quizRapido(h)}${metaQuestoes(at, h)}${progressoMaterias()}</div>`;
 }
@@ -632,6 +634,17 @@ function mapaMental(m) {
 function linksDe(m) { return (S.links[m] || []).concat(M[m].profs); }
 
 // ---------- CRONOGRAMA ----------
+// Simulado a cada 15 dias (dia 15, 30, 45... do plano). Prova estimada: edital em dez/2026 + ~3 meses → fim de mar/2027.
+const PROVA_EST = '2027-03-31';
+// Datas escolhidas: 1º 17/12, 2º 01/01, 3º 14/01; depois, a cada 15 dias.
+const SIM_FIXAS = ['2026-12-17', '2027-01-01', '2027-01-14'];
+function simData(n) { return n <= SIM_FIXAS.length ? SIM_FIXAS[n - 1] : addDias(SIM_FIXAS[SIM_FIXAS.length - 1], (n - SIM_FIXAS.length) * 15); }
+function simNumDe(data) { for (let n = 1; n < 100; n++) { const d = simData(n); if (d === data) return n; if (d > data) return 0; } return 0; }
+function nSimsAteProva() { let n = 0; while (simData(n + 1) <= PROVA_EST) n++; return n; }
+function listaSimulados() {
+  const h = HOJE(); const n = nSimsAteProva(); let prox = 0;
+  return `<ol class="simlist">${Array.from({ length: n }, (_, k) => { const d = simData(k + 1); const feito = S.sims.find(x => x.d === d); const eProx = !prox && d >= h && (prox = k + 1); return `<li class="${d === h ? 'hj' : eProx ? 'px' : ''}"><b>Simulado ${k + 1}</b> · ${DIAS[parse(d).getDay()]} ${br(d)}${feito ? ` · ✓ ${feito.ac}/${feito.tot}` : d < h ? ' · não registrado' : eProx ? ' · próximo' : ''}</li>`; }).join('')}</ol>`;
+}
 function vCrono() {
   const h = HOJE(); const idx = Math.round((parse(h) - parse(S.inicio)) / 864e5);
   const w0 = Math.max(0, Math.floor(idx / 7)) * 7;
@@ -640,11 +653,11 @@ function vCrono() {
   const linhas = semanas.map((sem, wi) => `<div class="week panel"><h3>Semana ${w0 / 7 + wi + 1} · ${br(sem[0].data)} a ${br(sem[sem.length - 1].data)}</h3>${sem.map(d => {
     const f = S.feitos[d.data] || {};
     let ch = '';
-    if (d.tipo === 'sim') ch = `<span class="chip tag-sim">Simulado nº ${d.n}</span>`;
-    else if (d.tipo === 'rev') ch = `<span class="chip tag-rev">Revisão + flashcards</span>`;
+    if (d.tipo === 'rev') ch = `<span class="chip tag-rev">Revisão + flashcards</span>`;
     else ch = d.itens.length ? d.itens.map(x => `<span>${chip(x.m)}${x.ok ? ' <span class="check">✓</span>' : ''} <span class="meta">${esc(x.tema)}</span></span>`).join('') : '<span class="meta">sem registro</span>';
     if (d.tipo !== 'est' && d.itens.length) ch += d.itens.map(x => ` <span>${chip(x.m)} <span class="check">✓</span></span>`).join('');
-    const sim = d.tipo === 'sim' && S.sims.find(s => s.d === d.data);
+    if (d.sim) ch = `<span class="chip tag-sim">Simulado nº ${d.sim}</span>` + ch;
+    const sim = d.sim && S.sims.find(s => s.d === d.data);
     return `<div class="day ${d.data === h ? 'hoje' : ''}"><div class="dt"><b>${DIAS[parse(d.data).getDay()]} ${br(d.data).slice(0, 5)}</b></div><div class="chips">${ch}</div><div class="meta">${sim ? sim.ac + '/' + sim.tot : ''}</div></div>`;
   }).join('')}</div>`).join('');
   // Quadro semanal: segunda a domingo (linhas = semanas).
@@ -655,28 +668,22 @@ function vCrono() {
     const i = Math.round((parse(data) - parse(S.inicio)) / 864e5);
     if (i < 0) return '<td class="qv">—</td>';
     const d = pq[i]; const cls = data === h ? ' qh' : '';
-    if (d.tipo === 'sim') return `<td class="qs${cls}"><b>Simulado ${d.n}</b></td>`;
     if (d.tipo === 'rev') return `<td class="qr${cls}"><b>Resumão</b><small>revisão + mapa</small></td>`;
     const fim = d.itens.length && d.itens.every(x => pctMat(x.m) === 100);
     return `<td class="${(cls + (fim ? ' qok' : '')).trim()}">${d.itens.map(x => `<b>${esc(M[x.m].curto)}${x.ok ? ' ✓' : ''}</b>${pctMat(x.m) === 100 ? '<small>concluída</small>' : ''}`).join('<br>')}</td>`;
   };
-  // Simulado a cada 15 dias (dia 15, 30, 45... do plano). Prova estimada: edital em dez/2026 + ~3 meses → fim de mar/2027.
-  const simData = n => addDias(S.inicio, n * 15 - 1);
-  const PROVA_EST = '2027-03-31';
-  const nSims = Math.floor((Math.round((parse(PROVA_EST) - parse(S.inicio)) / 864e5) + 1) / 15);
+  const nSims = nSimsAteProva();
   const simDaSemana = seg => {
     for (let n = 1; n <= nSims + 4; n++) { const d = simData(n); if (d >= seg && d <= addDias(seg, 6)) return `<td class="qsim${d === h ? ' qh' : ''}"><b>Simulado ${n}</b><small>${DIAS[parse(d).getDay()]} ${br(d).slice(0, 5)}</small></td>`; }
     return '<td class="qsim qv">—</td>';
   };
-  const listaSims = Array.from({ length: nSims }, (_, k) => { const d = simData(k + 1); const feito = S.sims.find(x => x.d === d); return `<li${d === h ? ' class="hj"' : ''}><b>Simulado ${k + 1}</b> · ${DIAS[parse(d).getDay()]} ${br(d)}${feito ? ` · ✓ ${feito.ac}/${feito.tot}` : d < h ? ' · não registrado' : ''}</li>`; }).join('');
   const quadro = [];
   for (let w = 0; w < UI.semanas; w++) {
     const seg = addDias(segIni, w * 7);
     quadro.push(`<tr><th>${br(seg).slice(0, 5)}<br><small>a ${br(addDias(seg, 6)).slice(0, 5)}</small></th>${[0, 1, 2, 3, 4, 5, 6].map(k => celula(addDias(seg, k))).join('')}${simDaSemana(seg)}</tr>`);
   }
   const quadroHtml = `<div class="panel" style="margin-bottom:14px"><h3>Quadro da semana</h3><div class="tscroll"><table class="quadro"><thead><tr><th>Semana</th><th>Seg</th><th>Ter</th><th>Qua</th><th>Qui</th><th>Sex</th><th>Sáb</th><th>Dom</th><th class="qsim">Simulado</th></tr></thead><tbody>${quadro.join('')}</tbody></table></div><p class="meta" style="margin:8px 0 0"><span class="leg lh"></span> hoje · <span class="leg lok"></span> matéria concluída (todos os tópicos) · ✓ tópico do dia feito. Os tópicos de cada dia estão logo abaixo.</p>
-  <h3 style="margin:14px 0 6px">Matérias</h3><div class="matstatus">${D.materias.map(m => { const pc = pctMat(m.id); return `<div class="ms${pc === 100 ? ' ok' : ''}"><b>${esc(m.curto)}</b><small>${pc === 100 ? '✓ Concluída' : pc + '% concluído'}</small><div class="qbar"><span style="width:${pc}%"></span></div></div>`; }).join('')}</div>
-  <div class="sims-prev"><h3 style="margin:14px 0 4px">Simulados até a prova: ${nSims}</h3><p class="meta" style="margin:0 0 8px">1 simulado a cada 15 dias. Estimativa: edital ainda em dezembro + cerca de 3 meses até a prova (fim de março/2027). Se a prova for depois, os simulados continuam a cada 15 dias.</p><ol class="simlist">${listaSims}</ol></div></div>`;
+  <h3 style="margin:14px 0 6px">Matérias</h3><div class="matstatus">${D.materias.map(m => { const pc = pctMat(m.id); return `<div class="ms${pc === 100 ? ' ok' : ''}"><b>${esc(m.curto)}</b><small>${pc === 100 ? '✓ Concluída' : pc + '% concluído'}</small><div class="qbar"><span style="width:${pc}%"></span></div></div>`; }).join('')}</div></div>`;
   const cicloAtual = S.porDia === 2 ? D.ciclo.flat() : D.ciclo1;
   const resumo = D.materias.map(m => { const n = cicloAtual.filter(x => x === m.id).length; return `<tr><td>${chip(m.id)}</td><td>${m.mod}</td><td>${m.q}</td><td>${n}×</td></tr>`; }).join('');
   return `<h2>Cronograma</h2><p class="sub">${S.porDia === 2 ? 'Segunda a sábado: 2 matérias por dia (uma básica + uma específica).' : 'Até sair o edital: 1 matéria por dia, de segunda a sábado; as 12 matérias aparecem na primeira volta.'} Domingo: resumão (revisão da semana + mapa mental). A cada 15 dias: simulado. O ciclo dá mais dias às matérias que tiveram mais questões no edital passado (Português 3 vezes por ciclo), sem deixar nenhuma de fora. Em "Hoje" aparece o roteiro do que fazer.</p>
@@ -812,10 +819,10 @@ function montarSim(tipo) {
 }
 function vSim() {
   const sim = UI.sim; const h = HOJE();
-  const prox = plano(400).filter(d => d.tipo === 'sim' && d.data >= h).slice(0, 3);
   const hist = S.sims.slice().reverse().map(s => `<tr><td>${br(s.d)} ${s.tipo === 'ce' ? '(C/E)' : s.tipo === 'prova' ? '(FGV 25)' : ''}</td><td>${s.tipo === 'ce' ? 'nota ' + (s.ac - (s.er || 0)) : s.ac + '/' + s.tot}</td><td>${Math.round(s.ac / s.tot * 100)}%</td><td>${hm(s.dur)}</td></tr>`).join('');
   if (!sim) return `<h2>Simulados</h2><p class="sub">Um a cada 15 dias. <b>FGV:</b> 70 questões, 4 horas, mesclando a prova oficial de 2025 com inéditas. <b>Cebraspe:</b> itens certo/errado, em que cada item errado anula um certo (deixe em branco quando não souber). Distribuição do FGV igual à do edital passado (Português 10, Informática 8, RLM 6, Lei Orgânica 6, Constitucional 6, Administrativo 6, Penal 5, Processo Penal 5, Medicina Legal 5, Criminologia 5, Legislação 4, Direitos Humanos 4), limitada às questões que o banco já tem.</p>
-  <div class="grid2"><div class="panel"><h3>Próximos</h3>${prox.map(d => `<div class="row" style="justify-content:space-between;padding:4px 0"><span>Simulado nº ${d.n}</span><span class="meta">${br(d.data)}</span></div>`).join('')}<div class="row" style="margin-top:10px"><button class="btn pri" data-act="simgo" data-t="fgv">Simulado FGV (70 questões, 4 h)</button><button class="btn" data-act="simgo" data-t="prova">Prova oficial FGV 2025</button><button class="btn" data-act="simgo" data-t="ce">Simulado Cebraspe (certo/errado)</button></div></div>
+  <div class="panel" style="margin-bottom:14px"><h3>Simulados até a prova: ${nSimsAteProva()}</h3><p class="meta" style="margin:0 0 10px">Datas: 17/12, 01/01 e 14/01; depois, 1 a cada 15 dias. A data da prova ainda não saiu: a conta considera o edital ainda em dezembro e cerca de 3 meses de estudo até a prova (fim de março/2027). Se a prova for depois, continue de 15 em 15 dias (o próximo seria ${br(simData(nSimsAteProva() + 1))}).</p>${listaSimulados()}</div>
+  <div class="grid2"><div class="panel"><h3>Fazer simulado</h3><div class="row" style="margin-top:4px"><button class="btn pri" data-act="simgo" data-t="fgv">Simulado FGV (70 questões, 4 h)</button><button class="btn" data-act="simgo" data-t="prova">Prova oficial FGV 2025</button><button class="btn" data-act="simgo" data-t="ce">Simulado Cebraspe (certo/errado)</button></div></div>
   <div class="panel"><h3>Histórico</h3>${hist ? `<div class="tscroll"><table><thead><tr><th>Data</th><th>Acertos</th><th>%</th><th>Tempo</th></tr></thead><tbody>${hist}</tbody></table></div>` : '<div class="empty">Nenhum simulado feito ainda.</div>'}</div></div>`;
   const qs = sim.ids.map(id => D.questoes.find(q => q.id === id));
   const fim = !!sim.fim; let ac = 0;
