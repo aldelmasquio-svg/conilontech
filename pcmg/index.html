@@ -168,7 +168,7 @@ header.top .top-in { display: flex; align-items: center; gap: 10px; padding-bloc
 header.top .brand { flex: 1; min-width: 0 }
 .dday { font-family: var(--font-mono); font-weight: 600; font-size: 13px; background: var(--ink); color: var(--on-ink); padding: 5px 10px; border-radius: 8px; white-space: nowrap }
 .bnav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; background: var(--surface); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0px); padding-left: max(8px, env(safe-area-inset-left, 0px)); padding-right: max(8px, env(safe-area-inset-right, 0px)) }
-.bnav-in { max-width: 760px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); height: 62px }
+.bnav-in { max-width: 760px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); height: 62px }
 .bnav a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12px; font-weight: 600; color: var(--muted); text-decoration: none }
 .bnav a svg { width: 22px; height: 22px }
 .bnav a[aria-current="page"] { color: var(--ink) }
@@ -299,6 +299,7 @@ body.com-timer { padding-bottom: calc(140px + env(safe-area-inset-bottom, 0px)) 
 <nav class="bnav" id="tabs" aria-label="Seções"><div class="bnav-in">
   <a href="#hoje" data-r="hoje"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Hoje</a>
   <a href="#materias" data-r="materias"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z"/></svg>Matérias</a>
+  <a href="#cronograma" data-r="cronograma"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M7 14h3M14 14h3M7 18h3"/></svg>Cronograma</a>
   <a href="#treinar" data-r="treinar questoes quiz flashcards"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="14" height="12" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v10"/></svg>Revisar</a>
   <a href="#simulados" data-r="simulados"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>Provas</a>
 </div></nav>
@@ -439,7 +440,7 @@ function vHoje() {
   const prox = plano(400).find(d => d.sim && d.data >= h); const dSim = prox ? Math.round((parse(prox.data) - parse(h)) / 864e5) : 0;
   const hero = `<section class="hero"><div class="eyebrow">Dia ${nDia} · Estudo pré-edital · FGV</div>
     <div class="row" style="gap:14px"><div class="big">${dSim}</div><div style="flex:1;min-width:0"><b>${dSim === 1 ? 'dia' : 'dias'} até o próximo simulado</b><div style="opacity:.8">${prox ? br(prox.data) : ''} · 70 questões em 4h</div></div></div>
-    <button class="btn inv" data-act="abrirtop" data-m="${at.m}" data-t="${esc(at.tema)}">Continuar de onde parei: ${esc(mt.curto)} · ${esc(corta(at.tema, 42))}</button><a href="#cronograma" style="display:block;text-align:center;margin-top:10px;color:inherit;font-size:14px">Ver quadro da semana (seg a dom) ›</a></section>`;
+    <button class="btn inv" data-act="abrirtop" data-m="${at.m}" data-t="${esc(at.tema)}">Continuar de onde parei: ${esc(mt.curto)} · ${esc(corta(at.tema, 42))}</button><a href="#cronograma" style="display:block;text-align:center;margin-top:10px;color:inherit;font-size:14px">Ver cronograma (seg a dom) ›</a></section>`;
   let especial = '';
   if (dia.sim) especial = `<section class="panel"><h3>Hoje é dia de simulado nº ${dia.n}</h3><p class="meta" style="margin:0 0 10px">Faça de uma vez, em 4 horas, como na prova.</p><a class="btn pri" href="#simulados">Abrir simulado</a></section>`;
   if (dia.tipo === 'rev') especial = resumaoPanel(h);
@@ -693,7 +694,7 @@ function vCrono() {
   <h3 style="margin:14px 0 6px">Matérias</h3><div class="matstatus">${D.materias.map(m => { const pc = pctMat(m.id); return `<div class="ms${pc === 100 ? ' ok' : ''}"><b>${esc(m.curto)}</b><small>${pc === 100 ? '✓ Concluída' : pc + '% concluído'}</small><div class="qbar"><span style="width:${pc}%"></span></div></div>`; }).join('')}</div></div>`;
   const cicloAtual = S.porDia === 2 ? D.ciclo.flat() : D.ciclo1;
   const resumo = D.materias.map(m => { const n = cicloAtual.filter(x => x === m.id).length; return `<tr><td>${chip(m.id)}</td><td>${m.mod}</td><td>${m.q}</td><td>${n}×</td></tr>`; }).join('');
-  return `<h2>Cronograma</h2><p class="sub">${S.porDia === 2 ? 'Segunda a sábado: 2 matérias por dia (uma básica + uma específica).' : 'Até sair o edital: 1 matéria por dia, de segunda a sábado; as 12 matérias aparecem na primeira volta.'} Domingo: resumão (revisão da semana + mapa mental). A cada 15 dias: simulado. O ciclo dá mais dias às matérias que tiveram mais questões no edital passado (Português 3 vezes por ciclo), sem deixar nenhuma de fora. Em "Hoje" aparece o roteiro do que fazer.</p>
+  return `<h2>Cronograma</h2><p class="sub">1 matéria por dia de segunda a sábado; domingo é resumão. Simulados na última coluna. Verde = hoje; azul = feito/concluído.</p>
   ${quadroHtml}
   <div class="panel" style="margin-bottom:14px"><div class="row" style="justify-content:space-between"><div><span class="label">Início do plano</span><br><input type="date" id="cIni" value="${S.inicio}"></div><div><span class="label">Matérias por dia</span><br><select id="cPor"><option value="1" ${S.porDia !== 2 ? 'selected' : ''}>1 matéria por dia (até o edital)</option><option value="2" ${S.porDia === 2 ? 'selected' : ''}>2 matérias por dia (após o edital)</option></select></div><a class="btn" href="#hoje">Ir para hoje</a></div></div>
   <h3 style="margin:6px 0 10px">Dia a dia (com o tópico)</h3>
