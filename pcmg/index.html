@@ -107,6 +107,11 @@ select, input[type=date], input[type=text], input[type=url], textarea { border: 
 .ms.ok .qbar span { background: #fff }
 .simlist { margin: 0; padding-left: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px }
 .simlist li { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 14px }
+.simlist li .btn { display: block; margin-top: 8px }
+.simlist li.ok { background: #1d5fd1; border-color: #1d5fd1; color: #fff }
+.simlist li.ok .btn { background: transparent; color: #fff; border-color: #fff }
+.quadro td.qsim.qok { background: #1d5fd1 !important; color: #fff }
+.quadro td.qsim.qok small { color: #dbe6fb }
 .simlist li.px { border: 2px solid #111 }
 .simlist li.hj { background: #2e9e5b; color: #fff; border-color: #2e9e5b }
 .day.hoje { background: #dff3e6; border-radius: 8px; box-shadow: inset 3px 0 0 #2e9e5b }
@@ -640,10 +645,12 @@ const PROVA_EST = '2027-03-31';
 const SIM_FIXAS = ['2026-12-17', '2027-01-01', '2027-01-14'];
 function simData(n) { return n <= SIM_FIXAS.length ? SIM_FIXAS[n - 1] : addDias(SIM_FIXAS[SIM_FIXAS.length - 1], (n - SIM_FIXAS.length) * 15); }
 function simNumDe(data) { for (let n = 1; n < 100; n++) { const d = simData(n); if (d === data) return n; if (d > data) return 0; } return 0; }
+// Simulado n feito: marcado à mão ou n-ésimo simulado corrigido na plataforma.
+function simFeito(n) { const m = (S.simFeito || {})[n]; if (m === false) return null; return m ? { manual: true } : (S.sims[n - 1] || null); }
 function nSimsAteProva() { let n = 0; while (simData(n + 1) <= PROVA_EST) n++; return n; }
 function listaSimulados() {
   const h = HOJE(); const n = nSimsAteProva(); let prox = 0;
-  return `<ol class="simlist">${Array.from({ length: n }, (_, k) => { const d = simData(k + 1); const feito = S.sims.find(x => x.d === d); const eProx = !prox && d >= h && (prox = k + 1); return `<li class="${d === h ? 'hj' : eProx ? 'px' : ''}"><b>Simulado ${k + 1}</b> · ${DIAS[parse(d).getDay()]} ${br(d)}${feito ? ` · ✓ ${feito.ac}/${feito.tot}` : d < h ? ' · não registrado' : eProx ? ' · próximo' : ''}</li>`; }).join('')}</ol>`;
+  return `<ol class="simlist">${Array.from({ length: n }, (_, k) => { const d = simData(k + 1); const feito = simFeito(k + 1); const eProx = !feito && !prox && d >= h && (prox = k + 1); return `<li class="${feito ? 'ok' : d === h ? 'hj' : eProx ? 'px' : ''}"><b>Simulado ${k + 1}</b> · ${DIAS[parse(d).getDay()]} ${br(d)}<br>${feito ? '✓ Feito' + (feito.manual ? '' : ` · ${feito.ac}/${feito.tot} (${Math.round(feito.ac / feito.tot * 100)}%)`) : d < h ? 'não registrado' : eProx ? 'próximo' : '&nbsp;'}<button class="btn sm" data-act="simmark" data-n="${k + 1}">${feito ? 'Desmarcar' : 'Marcar como feito'}</button></li>`; }).join('')}</ol>`;
 }
 function vCrono() {
   const h = HOJE(); const idx = Math.round((parse(h) - parse(S.inicio)) / 864e5);
@@ -674,7 +681,7 @@ function vCrono() {
   };
   const nSims = nSimsAteProva();
   const simDaSemana = seg => {
-    for (let n = 1; n <= nSims + 4; n++) { const d = simData(n); if (d >= seg && d <= addDias(seg, 6)) return `<td class="qsim${d === h ? ' qh' : ''}"><b>Simulado ${n}</b><small>${DIAS[parse(d).getDay()]} ${br(d).slice(0, 5)}</small></td>`; }
+    for (let n = 1; n <= nSims + 4; n++) { const d = simData(n); if (d >= seg && d <= addDias(seg, 6)) { const f = simFeito(n); return `<td class="qsim${f ? ' qok' : d === h ? ' qh' : ''}"><b>Simulado ${n}${f ? ' ✓' : ''}</b><small>${f ? 'feito' : DIAS[parse(d).getDay()] + ' ' + br(d).slice(0, 5)}</small></td>`; } }
     return '<td class="qsim qv">—</td>';
   };
   const quadro = [];
@@ -964,6 +971,7 @@ document.addEventListener('click', e => {
   else if (a === 'concluir') { const h = HOJE(); const at = atualItem(); S.hist[h] = (S.hist[h] || []).concat([{ m: at.m, tema: at.tema }]); S.top[at.m + '|' + at.tema] = 2; delete S.onde[S.pos]; S.pos++; if (S.timer && S.timer.m === at.m) fecharSessao(); const nx = atualItem(); $('#tMat').value = nx.m; salvar(); atualizarTimer(); render(); window.scrollTo(0, 0); toast('Tópico concluído. Próximo: ' + M[nx.m].curto); }
   else if (a === 'abrirtop') { UI.mat2 = m; UI.top = { m, t: el.dataset.t, sec: 0 }; if (location.hash !== '#materias') location.hash = '#materias'; else render(); window.scrollTo(0, 0); }
   else if (a === 'vermat2') { UI.mat2 = m; UI.top = null; if (location.hash !== '#materias') location.hash = '#materias'; else render(); window.scrollTo(0, 0); }
+  else if (a === 'simmark') { const n = +el.dataset.n; S.simFeito = S.simFeito || {}; if (simFeito(n)) S.simFeito[n] = false; else S.simFeito[n] = true; salvar(); render(); toast(simFeito(n) ? 'Simulado ' + n + ' marcado como feito' : 'Simulado ' + n + ' desmarcado'); }
   else if (a === 'voltar') { if (el.dataset.n === 'materias') { UI.mat2 = null; UI.top = null; } else UI.top = null; render(); window.scrollTo(0, 0); }
   else if (a === 'sttop') { S.top[UI.top.m + '|' + UI.top.t] = +el.dataset.k; salvar(); render(); }
   else if (a === 'tsec') { UI.top.sec = +el.dataset.k; render(); window.scrollTo(0, 0); }
