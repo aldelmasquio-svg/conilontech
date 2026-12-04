@@ -81,7 +81,7 @@ select, input[type=date], input[type=text], input[type=url], textarea { border: 
 .week h3 { font-size: 15px; color: var(--muted); font-weight: 600 }
 .day { display: grid; grid-template-columns: 92px 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; border-bottom: 1px solid var(--line); font-size: 14px }
 .day:last-child { border-bottom: 0 }
-.quadro { min-width: 680px; border-collapse: collapse; table-layout: fixed }
+.quadro { min-width: 760px; border-collapse: collapse; table-layout: fixed }
 .quadro th, .quadro td { border: 1px solid var(--line); padding: 8px 6px; text-align: center; vertical-align: middle; font-size: 13px; line-height: 1.25 }
 .quadro thead th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em }
 .quadro tbody th { font-weight: 600; font-size: 12px; width: 64px }
@@ -92,6 +92,11 @@ select, input[type=date], input[type=text], input[type=url], textarea { border: 
 .quadro td.qh { background: #2e9e5b !important; color: #fff !important; font-weight: 700 }
 .quadro td.qh small { color: #e6f5ec }
 .quadro td.qv { color: #bbb }
+.quadro .qsim { border-left: 3px solid #111 }
+.quadro td.qsim:not(.qv) { background: #f2f2f2 }
+.simlist { margin: 0; padding-left: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px }
+.simlist li { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 14px }
+.simlist li.hj { background: #2e9e5b; color: #fff; border-color: #2e9e5b }
 .day.hoje { background: #dff3e6; border-radius: 8px; box-shadow: inset 3px 0 0 #2e9e5b }
 .day .dt { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px }
 .day .dt b { color: var(--ink); display: block; font-weight: 600 }
@@ -644,12 +649,22 @@ function vCrono() {
     if (d.tipo === 'rev') return `<td class="qr${cls}"><b>Resumão</b><small>revisão + mapa</small></td>`;
     return `<td class="${cls.trim()}">${d.itens.map(x => `<b>${esc(M[x.m].curto)}${x.ok ? ' ✓' : ''}</b>`).join('<br>')}</td>`;
   };
+  // Simulado a cada 15 dias (dia 15, 30, 45... do plano). Prova estimada: edital em dez/2026 + ~3 meses → fim de mar/2027.
+  const simData = n => addDias(S.inicio, n * 15 - 1);
+  const PROVA_EST = '2027-03-31';
+  const nSims = Math.floor((Math.round((parse(PROVA_EST) - parse(S.inicio)) / 864e5) + 1) / 15);
+  const simDaSemana = seg => {
+    for (let n = 1; n <= nSims + 4; n++) { const d = simData(n); if (d >= seg && d <= addDias(seg, 6)) return `<td class="qsim${d === h ? ' qh' : ''}"><b>Simulado ${n}</b><small>${DIAS[parse(d).getDay()]} ${br(d).slice(0, 5)}</small></td>`; }
+    return '<td class="qsim qv">—</td>';
+  };
+  const listaSims = Array.from({ length: nSims }, (_, k) => { const d = simData(k + 1); const feito = S.sims.find(x => x.d === d); return `<li${d === h ? ' class="hj"' : ''}><b>Simulado ${k + 1}</b> · ${DIAS[parse(d).getDay()]} ${br(d)}${feito ? ` · ✓ ${feito.ac}/${feito.tot}` : d < h ? ' · não registrado' : ''}</li>`; }).join('');
   const quadro = [];
   for (let w = 0; w < UI.semanas; w++) {
     const seg = addDias(segIni, w * 7);
-    quadro.push(`<tr><th>${br(seg).slice(0, 5)}<br><small>a ${br(addDias(seg, 6)).slice(0, 5)}</small></th>${[0, 1, 2, 3, 4, 5, 6].map(k => celula(addDias(seg, k))).join('')}</tr>`);
+    quadro.push(`<tr><th>${br(seg).slice(0, 5)}<br><small>a ${br(addDias(seg, 6)).slice(0, 5)}</small></th>${[0, 1, 2, 3, 4, 5, 6].map(k => celula(addDias(seg, k))).join('')}${simDaSemana(seg)}</tr>`);
   }
-  const quadroHtml = `<div class="panel" style="margin-bottom:14px"><h3>Quadro da semana</h3><div class="tscroll"><table class="quadro"><thead><tr><th>Semana</th><th>Seg</th><th>Ter</th><th>Qua</th><th>Qui</th><th>Sex</th><th>Sáb</th><th>Dom</th></tr></thead><tbody>${quadro.join('')}</tbody></table></div><p class="meta" style="margin:8px 0 0">O dia de hoje fica destacado. Os tópicos de cada dia estão logo abaixo.</p></div>`;
+  const quadroHtml = `<div class="panel" style="margin-bottom:14px"><h3>Quadro da semana</h3><div class="tscroll"><table class="quadro"><thead><tr><th>Semana</th><th>Seg</th><th>Ter</th><th>Qua</th><th>Qui</th><th>Sex</th><th>Sáb</th><th>Dom</th><th class="qsim">Simulado</th></tr></thead><tbody>${quadro.join('')}</tbody></table></div><p class="meta" style="margin:8px 0 0">Hoje fica em verde. Os tópicos de cada dia estão logo abaixo.</p>
+  <div class="sims-prev"><h3 style="margin:14px 0 4px">Simulados até a prova: ${nSims}</h3><p class="meta" style="margin:0 0 8px">1 simulado a cada 15 dias. Estimativa: edital ainda em dezembro + cerca de 3 meses até a prova (fim de março/2027). Se a prova for depois, os simulados continuam a cada 15 dias.</p><ol class="simlist">${listaSims}</ol></div></div>`;
   const cicloAtual = S.porDia === 2 ? D.ciclo.flat() : D.ciclo1;
   const resumo = D.materias.map(m => { const n = cicloAtual.filter(x => x === m.id).length; return `<tr><td>${chip(m.id)}</td><td>${m.mod}</td><td>${m.q}</td><td>${n}×</td></tr>`; }).join('');
   return `<h2>Cronograma</h2><p class="sub">${S.porDia === 2 ? 'Segunda a sábado: 2 matérias por dia (uma básica + uma específica).' : 'Até sair o edital: 1 matéria por dia, de segunda a sábado; as 12 matérias aparecem na primeira volta.'} Domingo: resumão (revisão da semana + mapa mental). A cada 15 dias: simulado. O ciclo dá mais dias às matérias que tiveram mais questões no edital passado (Português 3 vezes por ciclo), sem deixar nenhuma de fora. Em "Hoje" aparece o roteiro do que fazer.</p>
