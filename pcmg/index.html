@@ -81,6 +81,16 @@ select, input[type=date], input[type=text], input[type=url], textarea { border: 
 .week h3 { font-size: 15px; color: var(--muted); font-weight: 600 }
 .day { display: grid; grid-template-columns: 92px 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; border-bottom: 1px solid var(--line); font-size: 14px }
 .day:last-child { border-bottom: 0 }
+.quadro { min-width: 680px; border-collapse: collapse; table-layout: fixed }
+.quadro th, .quadro td { border: 1px solid var(--line); padding: 8px 6px; text-align: center; vertical-align: middle; font-size: 13px; line-height: 1.25 }
+.quadro thead th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em }
+.quadro tbody th { font-weight: 600; font-size: 12px; width: 64px }
+.quadro td small, .quadro th small { display: block; font-weight: 400; color: var(--muted, #777); font-size: 11px }
+.quadro td b { font-weight: 600 }
+.quadro td.qr { background: var(--brass-soft) }
+.quadro td.qs { background: #111; color: #fff }
+.quadro td.qh { outline: 2px solid currentColor; outline-offset: -3px }
+.quadro td.qv { color: #bbb }
 .day.hoje { background: var(--brass-soft); border-radius: 8px }
 .day .dt { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px }
 .day .dt b { color: var(--ink); display: block; font-weight: 600 }
@@ -406,7 +416,7 @@ function vHoje() {
   const prox = plano(400).find(d => d.tipo === 'sim' && d.data >= h); const dSim = prox ? Math.round((parse(prox.data) - parse(h)) / 864e5) : 0;
   const hero = `<section class="hero"><div class="eyebrow">Dia ${nDia} · Estudo pré-edital · FGV</div>
     <div class="row" style="gap:14px"><div class="big">${dSim}</div><div style="flex:1;min-width:0"><b>${dSim === 1 ? 'dia' : 'dias'} até o próximo simulado</b><div style="opacity:.8">${prox ? br(prox.data) : ''} · 70 questões em 4h</div></div></div>
-    <button class="btn inv" data-act="abrirtop" data-m="${at.m}" data-t="${esc(at.tema)}">Continuar de onde parei: ${esc(mt.curto)} · ${esc(corta(at.tema, 42))}</button></section>`;
+    <button class="btn inv" data-act="abrirtop" data-m="${at.m}" data-t="${esc(at.tema)}">Continuar de onde parei: ${esc(mt.curto)} · ${esc(corta(at.tema, 42))}</button><a href="#cronograma" style="display:block;text-align:center;margin-top:10px;color:inherit;font-size:14px">Ver quadro da semana (seg a dom) ›</a></section>`;
   let especial = '';
   if (dia.tipo === 'sim') especial = `<section class="panel"><h3>Hoje é dia de simulado nº ${dia.n}</h3><p class="meta" style="margin:0 0 10px">Faça de uma vez, em 4 horas, como na prova.</p><a class="btn pri" href="#simulados">Abrir simulado</a></section>`;
   if (dia.tipo === 'rev') especial = resumaoPanel(h);
@@ -621,10 +631,30 @@ function vCrono() {
     const sim = d.tipo === 'sim' && S.sims.find(s => s.d === d.data);
     return `<div class="day ${d.data === h ? 'hoje' : ''}"><div class="dt"><b>${DIAS[parse(d.data).getDay()]} ${br(d.data).slice(0, 5)}</b></div><div class="chips">${ch}</div><div class="meta">${sim ? sim.ac + '/' + sim.tot : ''}</div></div>`;
   }).join('')}</div>`).join('');
+  // Quadro semanal: segunda a domingo (linhas = semanas).
+  const segIni = (() => { const base = idx > 0 ? h : S.inicio; const wd = (parse(base).getDay() + 6) % 7; return addDias(base, -wd); })();
+  const nQ = UI.semanas * 7; const offQ = Math.round((parse(segIni) - parse(S.inicio)) / 864e5);
+  const pq = plano(Math.max(1, offQ + nQ));
+  const celula = data => {
+    const i = Math.round((parse(data) - parse(S.inicio)) / 864e5);
+    if (i < 0) return '<td class="qv">—</td>';
+    const d = pq[i]; const cls = data === h ? ' qh' : '';
+    if (d.tipo === 'sim') return `<td class="qs${cls}"><b>Simulado ${d.n}</b></td>`;
+    if (d.tipo === 'rev') return `<td class="qr${cls}"><b>Resumão</b><small>revisão + mapa</small></td>`;
+    return `<td class="${cls.trim()}">${d.itens.map(x => `<b>${esc(M[x.m].curto)}${x.ok ? ' ✓' : ''}</b>`).join('<br>')}</td>`;
+  };
+  const quadro = [];
+  for (let w = 0; w < UI.semanas; w++) {
+    const seg = addDias(segIni, w * 7);
+    quadro.push(`<tr><th>${br(seg).slice(0, 5)}<br><small>a ${br(addDias(seg, 6)).slice(0, 5)}</small></th>${[0, 1, 2, 3, 4, 5, 6].map(k => celula(addDias(seg, k))).join('')}</tr>`);
+  }
+  const quadroHtml = `<div class="panel" style="margin-bottom:14px"><h3>Quadro da semana</h3><div class="tscroll"><table class="quadro"><thead><tr><th>Semana</th><th>Seg</th><th>Ter</th><th>Qua</th><th>Qui</th><th>Sex</th><th>Sáb</th><th>Dom</th></tr></thead><tbody>${quadro.join('')}</tbody></table></div><p class="meta" style="margin:8px 0 0">O dia de hoje fica destacado. Os tópicos de cada dia estão logo abaixo.</p></div>`;
   const cicloAtual = S.porDia === 2 ? D.ciclo.flat() : D.ciclo1;
   const resumo = D.materias.map(m => { const n = cicloAtual.filter(x => x === m.id).length; return `<tr><td>${chip(m.id)}</td><td>${m.mod}</td><td>${m.q}</td><td>${n}×</td></tr>`; }).join('');
-  return `<h2>Cronograma</h2><p class="sub">${S.porDia === 2 ? 'Segunda a sábado: 2 matérias por dia (uma básica + uma específica).' : 'Até sair o edital: 1 matéria por dia, de segunda a sábado, começando por Criminologia.'} Domingo: revisão. A cada 15 dias: simulado. O ciclo dá mais dias às matérias que tiveram mais questões no edital passado (Português 3 vezes por ciclo), sem deixar nenhuma de fora. Em "Hoje" aparece o roteiro do que fazer.</p>
+  return `<h2>Cronograma</h2><p class="sub">${S.porDia === 2 ? 'Segunda a sábado: 2 matérias por dia (uma básica + uma específica).' : 'Até sair o edital: 1 matéria por dia, de segunda a sábado; as 12 matérias aparecem na primeira volta.'} Domingo: resumão (revisão da semana + mapa mental). A cada 15 dias: simulado. O ciclo dá mais dias às matérias que tiveram mais questões no edital passado (Português 3 vezes por ciclo), sem deixar nenhuma de fora. Em "Hoje" aparece o roteiro do que fazer.</p>
+  ${quadroHtml}
   <div class="panel" style="margin-bottom:14px"><div class="row" style="justify-content:space-between"><div><span class="label">Início do plano</span><br><input type="date" id="cIni" value="${S.inicio}"></div><div><span class="label">Matérias por dia</span><br><select id="cPor"><option value="1" ${S.porDia !== 2 ? 'selected' : ''}>1 matéria por dia (até o edital)</option><option value="2" ${S.porDia === 2 ? 'selected' : ''}>2 matérias por dia (após o edital)</option></select></div><a class="btn" href="#hoje">Ir para hoje</a></div></div>
+  <h3 style="margin:6px 0 10px">Dia a dia (com o tópico)</h3>
   <div class="stack">${linhas}</div>
   <div class="row" style="margin:14px 0"><button class="btn" data-act="maissem">Mostrar mais 4 semanas</button></div>
   <div class="panel"><h3>Peso de cada matéria no ciclo</h3><div class="tscroll"><table><thead><tr><th>Matéria</th><th>Módulo</th><th>Questões no edital</th><th>Dias por ciclo</th></tr></thead><tbody>${resumo}</tbody></table></div></div>`;
