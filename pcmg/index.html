@@ -449,11 +449,11 @@ function vHoje() {
 }
 const BLOCOS = [['Revisão dos flashcards', 15], ['Aula e teoria do tópico', 60], ['Questões do dia', 45], ['Caderno de erros', 20], ['Mini resumo à mão (foto)', 15]];
 function sessaoHoje(at, h) {
-  const mt = M[at.m]; const f = S.feitos[h] || {}; const N = qdiaN(), fq = feitasDoDia(at.m, h);
+  const mt = M[at.m]; const f = S.feitos[h] || {}; const N = questoesDoDia(at.m, h).length, fq = feitasDoDia(at.m, h);
   const fotos = pegaReg('n', h, at.m).fotos.length; const nf = cardsDevidos().length, ne = errosDevidos().length;
   const auto = [nf === 0, false, fq >= N, ne === 0, fotos > 0];
   const feito = i => !!f[at.m + '#b' + i] || auto[i];
-  const sub = [nf ? nf + ' cartões para revisar' : 'Nada vencido hoje: pode pular', mt.curto + ': ' + at.tema, fq + ' de ' + N + ' feitas · ' + mt.curto, ne ? ne + ' erro(s) para refazer, em outro formato' : 'Nenhum erro pendente', fotos ? fotos + ' foto(s) anexada(s)' : 'No fim do dia, foto do caderno'];
+  const sub = [nf ? nf + ' cartões para revisar' : 'Nada vencido hoje: pode pular', mt.curto + ': ' + at.tema, fq + ' de ' + N + ' feitas · só do que você estudou', ne ? ne + ' erro(s) para refazer, em outro formato' : 'Nenhum erro pendente', fotos ? fotos + ' foto(s) anexada(s)' : 'No fim do dia, foto do caderno'];
   const acao = [`<a class="btn sm soft" href="#flashcards">Abrir</a>`, `<button class="btn sm soft" data-act="abrirtop" data-m="${at.m}" data-t="${esc(at.tema)}">Abrir</button>`, `<button class="btn sm soft" data-act="qdia" data-m="${at.m}">Abrir</button>`, `<button class="btn sm soft" data-act="cerros">Abrir</button>`, `<label class="btn sm soft" style="cursor:pointer">📷 Foto<input type="file" accept="image/*" multiple hidden class="upfoto" data-tipo="n" data-d="${h}" data-m="${at.m}"></label>`];
   const n = BLOCOS.filter((b, i) => feito(i)).length; const tot = BLOCOS.reduce((a, b) => a + b[1], 0);
   const rodando = !!(S.timer && S.timer.ini);
@@ -523,7 +523,7 @@ function mcard(m, tema, h) {
     <details><summary style="cursor:pointer;font-weight:600">🧠 Mapa mental da matéria</summary>${mapaMental(m)}</details>
     ${roteiro(m, h)}
     <div><label class="label" for="onde">Onde parei (aparece amanhã se não terminar hoje)</label><input type="text" id="onde" value="${esc(S.onde[S.pos] || '')}" placeholder="Ex.: aula 3, min 20 · resumo até teorias do conflito" style="width:100%;margin-top:6px"></div>
-    <div class="row"><button class="btn" data-act="qdia" data-m="${m}">📝 Questões do dia: ${feitasDoDia(m, h)}/${qdiaN()}</button><select data-act="meta" aria-label="Meta de questões por dia" style="border-radius:999px">${[15, 20, 30].map(n => `<option value="${n}" ${qdiaN() === n ? 'selected' : ''}>${n} por dia</option>`).join('')}</select><button class="btn pri" data-act="concluir">✓ Concluí este tópico → próxima matéria</button></div>
+    <div class="row"><button class="btn" data-act="qdia" data-m="${m}">📝 Questões do dia: ${feitasDoDia(m, h)}/${questoesDoDia(m, h).length}</button><select data-act="meta" aria-label="Meta de questões por dia" style="border-radius:999px">${[15, 20, 30].map(n => `<option value="${n}" ${qdiaN() === n ? 'selected' : ''}>${n} por dia</option>`).join('')}</select><button class="btn pri" data-act="concluir">✓ Concluí este tópico → próxima matéria</button></div>
   </div>`;
 }
 // Roteiro do dia (o que fazer), com tempo estimado. Cada etapa pode ser marcada.
@@ -533,7 +533,7 @@ function roteiro(m, h) {
     ['Ligue o cronômetro (botão ⏱ Estudar)', ''],
     ['Assista à aula do tema de hoje (links ▶ acima)', um ? '≈ 1h' : '≈ 40 min'],
     ['Leia o resumo da matéria' + (mt.lei ? ' e os artigos do tema na lei seca' : '') + ' e grife o que é novo', um ? '≈ 40 min' : '≈ 25 min'],
-    ['Faça as ' + qdiaN() + ' questões do dia (' + feitasDoDia(m, h) + '/' + qdiaN() + ' feitas) — botão abaixo', um ? '≈ 45 min' : '≈ 30 min'],
+    ['Faça as ' + questoesDoDia(m, h).length + ' questões do dia (' + feitasDoDia(m, h) + '/' + questoesDoDia(m, h).length + ' feitas) — botão abaixo', um ? '≈ 45 min' : '≈ 30 min'],
     ['Releia o comentário de cada questão que errou e faça os flashcards da matéria', '≈ 20 min'],
     ['No fim do dia, faça o mini resumo à mão e anexe a foto (fim da página)', '≈ 15 min'],
     ['Faça as 3 rodadas do Quiz do dia (manhã, tarde e noite)', '3 × 5 min']
@@ -571,20 +571,34 @@ function getQ(id) {
 function baseId(id) { return id.startsWith('jul:') ? id.split(':')[1] : id.startsWith('emb:') ? id.slice(4) : id; }
 function ordemAlts(q) { const n = q.a.length; const idx = [...Array(n).keys()]; if (!q.emb) return idx; const r = rng(q.id + HOJE()); return rshuffle(idx, r); }
 function cadernoErros(mats, max) { const out = []; errosDevidos(mats).forEach(id => { if (out.length >= max) return; out.push(formaErro(id)); const p = parecida(id); if (p && out.length < max && !out.includes(p)) out.push(p); }); return out; }
+// Tópico de cada questão: marcado à mão (q.tp) ou pelo assunto que mais combina com o enunciado.
+const _tp = {};
+function chaves(x) { return new Set(String(x).toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(w => w.length > 4)); }
+function temaDaQuestao(q) {
+  if (q.tp) return q.tp; if (q.id in _tp) return _tp[q.id];
+  const kq = chaves(q.e + ' ' + (q.a || []).join(' ') + ' ' + (q.x || ''));
+  let best = null, bs = 0;
+  topicosUnicos(q.m).forEach(t => { const secs = (D.resumos[q.m] || []).filter(s => s[0].replace('★ ', '').toLowerCase() === t.toLowerCase()); const kt = chaves(t + ' ' + secs.map(s => s[1].join(' ')).join(' ')); let n = 0; kq.forEach(w => { if (kt.has(w)) n++; }); if (n > bs) { bs = n; best = t; } });
+  return (_tp[q.id] = bs >= 3 ? best : null);
+}
+function questoesDoTema(m, t) { return D.questoes.filter(q => q.m === m && temaDaQuestao(q) === t); }
+// Questões do dia: SÓ do que já foi estudado. 1º o tópico do dia; depois os tópicos já estudados da matéria; e os erros.
 function questoesDoDia(m, h) {
-  const k = h + '|' + m + '|' + qdiaN(); S.qdia = S.qdia || {};
+  const at = atualItem(); const hoje = (S.hist[h] || []).filter(x => x.m === m).map(x => x.tema);
+  if (at.m === m) hoje.push(at.tema);
+  const tema = hoje[hoje.length - 1] || '';
+  const k = h + '|' + m + '|' + qdiaN() + '|t:' + tema; S.qdia = S.qdia || {};
   if (S.qdia[k]) return S.qdia[k];
-  const usadas = new Set(Object.values(S.qdia).flat());
-  const todas = D.questoes.filter(q => q.m === m && !q.ce);
-  const nunca = todas.filter(q => !S.resp[q.id] && !usadas.has(q.id)).sort((a, b) => ((b.fgv ? 2 : 0) + (b.longa ? 1 : 0)) - ((a.fgv ? 2 : 0) + (a.longa ? 1 : 0)));
-  const erradas = todas.filter(q => S.resp[q.id] && !S.resp[q.id].ok);
-  const resto = shuffle(todas.filter(q => !nunca.includes(q) && !erradas.includes(q)));
+  const estudados = new Set(hoje.concat(topicosUnicos(m).filter(t => stTop(m, t) >= 1)));
+  const prio = q => (S.resp[q.id] ? 0 : 4) + (q.fgv ? 2 : 0) + (q.longa ? 1 : 0);
+  const doDia = D.questoes.filter(q => q.m === m && hoje.includes(temaDaQuestao(q))).sort((a, b) => prio(b) - prio(a));
+  const outros = shuffle(D.questoes.filter(q => q.m === m && !doDia.includes(q) && estudados.has(temaDaQuestao(q))));
   const erros = cadernoErros(materiasBase(), Math.ceil(qdiaN() * 0.3));
-  const novas = [...new Set(nunca.concat(erradas, resto, D.questoes.filter(q => q.m === m && q.ce)).map(q => q.id))].filter(id => !erros.includes(id) && !erros.some(e => baseId(e) === id));
-  const ids = erros.concat(novas).slice(0, qdiaN());
+  const novas = [...new Set(doDia.concat(outros).map(q => q.id))].filter(id => !erros.includes(id) && !erros.some(e => baseId(e) === id));
+  const ids = novas.slice(0, qdiaN() - Math.min(erros.length, Math.ceil(qdiaN() * 0.3))).concat(erros).slice(0, qdiaN());
   S.qdia[k] = ids; salvar(); return ids;
 }
-function feitasDoDia(m, h) { const ids = (S.qdia || {})[h + '|' + m + '|' + qdiaN()] || []; const f = (S.qfeitas || {})[h] || {}; return ids.filter(id => f[id] || (!id.includes(':') && S.resp[id] && S.resp[id].d === h)).length; }
+function feitasDoDia(m, h) { const ids = questoesDoDia(m, h); const f = (S.qfeitas || {})[h] || {}; return ids.filter(id => f[id] || (!id.includes(':') && S.resp[id] && S.resp[id].d === h)).length; }
 // Mini resumo: 5 pontos da matéria (como cai + essenciais) para revisão rápida
 function miniResumo(m) { const out = []; (D.resumos[m] || []).forEach(([t, itens]) => itens.slice(0, t.startsWith('Como cai') ? 2 : 1).forEach(i => out.push(i))); return out.slice(0, 5); }
 // Semana de segunda a domingo. Resumão no domingo. Resumos são FOTOS do caderno (assets do artifact).
@@ -738,7 +752,7 @@ function vTopico() {
   let box = '';
   if (sec === 0) box = linksDe(m).map(l => `<div class="row" style="justify-content:space-between"><a class="btn" href="${l.u}" target="_blank" rel="noopener">▶ ${esc(l.n)}</a></div>${l.obs ? `<div class="obs-red"><b>⚠ Aula de cerca de 4 anos. O que mudou desde então:</b><ul>${l.obs.map(o => `<li>${esc(o)}</li>`).join('')}</ul></div>` : ''}`).join('') + `<p class="meta" style="margin:0">Procure no canal a aula deste tópico: <b>${esc(t)}</b>.</p>`;
   if (sec === 1) box = secs.map(([tt, itens]) => `<div class="res-sec"><div class="label">${esc(tt.replace('★ ', ''))}</div><ul>${itens.map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>`).join('') + (mt.lei ? `<p style="margin:0"><a href="${mt.lei.u}" target="_blank" rel="noopener">Lei seca: ${esc(mt.lei.n)} ↗</a></p>` : '') + (mt.lei2 ? `<p style="margin:4px 0 0"><a href="${mt.lei2.u}" target="_blank" rel="noopener">Lei seca: ${esc(mt.lei2.n)} ↗</a></p>` : '');
-  if (sec === 2) box = `<p style="margin:0">As questões do dia de ${esc(mt.curto)}: primeiro a prova FGV 2025, depois inéditas e seus erros.</p><button class="btn pri" data-act="qdia" data-m="${m}">Fazer questões (${feitasDoDia(m, HOJE())}/${qdiaN()})</button>`;
+  if (sec === 2) box = `<p style="margin:0">Questões só sobre o que você estudou: primeiro deste tópico (${esc(t)}), depois dos tópicos de ${esc(mt.curto)} que você já estudou e dos seus erros.</p><button class="btn pri" data-act="qdia" data-m="${m}">Fazer questões (${feitasDoDia(m, HOJE())}/${questoesDoDia(m, HOJE()).length})</button>${(() => { const n = questoesDoTema(m, t).length; return `<p class="meta" style="margin:8px 0 0">${n} questão(ões) do banco são deste tópico.</p>`; })()}`;
   if (sec === 3) box = `<p style="margin:0">${D.flash.filter(f => f.m === m).length} cartões de ${esc(mt.curto)}.</p><button class="btn pri" data-act="flashmat" data-m="${m}">Abrir flashcards</button>`;
   if (sec === 4) box = `<div class="mm"><div class="mm-centro">${esc(corta(t, 40))}</div><div class="mm-ramos">${secs.map(([tt, itens]) => `<div class="mm-ramo"><b>${esc(corta(tt.replace('★ ', ''), 48))}</b><ul>${itens.slice(0, 4).map(i => `<li>${esc(corta(i, 80))}</li>`).join('')}</ul></div>`).join('')}</div></div><p class="meta" style="margin:0">Olhe 1 minuto, feche e redesenhe de memória no caderno.</p>`;
   const prox = sec + 1 < SECS.length ? sec + 1 : null;
