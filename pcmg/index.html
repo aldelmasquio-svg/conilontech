@@ -214,6 +214,7 @@ th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line
 <script src="prova2025.js"></script>
 <script src="banco2.js"></script>
 <script src="extra.js"></script>
+<script src="top5.js"></script>
 <script>
 (function () {
 const D = window.PCMG;
@@ -224,9 +225,11 @@ const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 
 // ---------- estado ----------
 const LS = 'pcmg-estado-v1';
-function novo() { return { v: 1, ts: 0, inicio: '2026-11-30', sess: [], resp: {}, cards: {}, sims: [], links: {}, feitos: {}, timer: null, quiz: {}, porDia: 1, pos: 0, hist: {}, onde: {}, qdia: {}, qMeta: 15, notas: {}, resumao: {}, rev: {}, mapas: {}, qfeitas: {} }; }
+const RESET = 'r2026-12-04';
+function novo() { return { v: 1, reset: RESET, ts: 0, inicio: '2026-12-04', sess: [], resp: {}, cards: {}, sims: [], links: {}, feitos: {}, timer: null, quiz: {}, porDia: 1, pos: 0, hist: {}, onde: {}, qdia: {}, qMeta: 15, notas: {}, resumao: {}, rev: {}, mapas: {}, qfeitas: {} }; }
 let S = novo();
-try { const raw = localStorage.getItem(LS); if (raw) S = Object.assign(novo(), JSON.parse(raw)); } catch (e) {}
+function zerarSeAntigo(o) { if (o && o.reset === RESET) return o; const n = novo(); if (o && o.links) n.links = o.links; return n; }
+try { const raw = localStorage.getItem(LS); if (raw) { const o = JSON.parse(raw); S = o.reset === RESET ? Object.assign(novo(), o) : zerarSeAntigo(o); } } catch (e) {}
 let db = null, docRef = null, syncMsg = 'Progresso salvo neste aparelho';
 let saveT = null, writing = false, dirty = false;
 function salvar() {
@@ -251,7 +254,7 @@ async function enviar() {
     db = d; docRef = db.doc('data/users/' + id + '/estado');
     const snap = await docRef.get();
     const remoto = snap.exists ? snap.data() : null;
-    if (remoto && (remoto.ts || 0) > (S.ts || 0)) {
+    if (remoto && remoto.reset === RESET && (remoto.ts || 0) > (S.ts || 0)) {
       S = Object.assign(novo(), JSON.parse(JSON.stringify(remoto)));
       try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {}
       syncMsg = 'Sincronizado na sua conta'; render(); montarTimer();
@@ -375,7 +378,7 @@ function mcard(m, tema, h) {
   const t = tempoPor(s => s.d === h && s.m === m)[m] || 0;
   return `<div class="mcard ${feito ? 'feito' : ''}" style="--mc:${mt.cor}">
     <div class="mhead"><div><div class="label">${S.onde[S.pos] ? 'Continuando de onde parou · ' : ''}Módulo ${mt.mod} · ${mt.q} questões no edital</div><h3 style="margin:2px 0 0">${esc(mt.nome)}</h3></div>${t ? `<span class="chip">${hm(t)}</span>` : ''}</div>
-    <div class="tema"><span class="label">Tema de hoje</span><br>${esc(tema)}</div>
+    <div class="tema"><span class="label">Tema de hoje</span>${(mt.top5 || []).includes(tema) ? ' <span class="chip tag-fgv">★ TOP 5 — estude a fundo</span>' : ''}<br>${esc(tema)}</div>
     <div class="row">
       <button class="btn pri sm" data-act="estudar" data-m="${m}">⏱ Estudar</button>
       ${linksDe(m).slice(0, 3).map(l => `<a class="btn sm" href="${l.u}" target="_blank" rel="noopener">▶ ${esc(l.n)}</a>`).join('')}
