@@ -373,7 +373,10 @@ function iso(d) { const z = new Date(d.getTime() - d.getTimezoneOffset() * 60000
 function parse(s) { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); }
 function addDias(s, n) { const d = parse(s); d.setDate(d.getDate() + n); return iso(d); }
 function br(s) { const [y, m, d] = s.split('-'); return d + '/' + m + '/' + y; }
-const HOJE = () => iso(new Date());
+// Dia de ESTUDO: vai das 9h até 1h da manhã. Por segurança o dia só vira às 4h,
+// então quem estuda depois da meia-noite continua no mesmo dia (mesma matéria, mesma sessão).
+const VIRA_DIA_H = 4;
+const HOJE = () => iso(new Date(Date.now() - VIRA_DIA_H * 3600000));
 function hms(sec) { sec = Math.max(0, Math.round(sec)); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60; return [h, m, s].map(x => String(x).padStart(2, '0')).join(':'); }
 function hm(sec) { const h = Math.floor(sec / 3600), m = Math.round(sec % 3600 / 60); return h ? h + 'h' + String(m).padStart(2, '0') : m + 'min'; }
 function toast(t) { const el = document.createElement('div'); el.className = 'toast'; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 2200); }
@@ -1005,7 +1008,7 @@ function montarQuiz(data, r) {
 }
 const TIPO = { q: 'Questão do que você estudou', err: 'Revisão de erro: julgue (certo ou errado)', mc: 'Qual é a resposta?', rev: 'Qual é a pergunta para esta resposta?', vf: 'Verdadeiro ou falso: a resposta está certa?', ce: 'Certo ou errado (estilo Cebraspe)' };
 function quizDia(d) { S.quiz = S.quiz || {}; return S.quiz[d] || { r: [[], [], []] }; }
-function rodadaAtual() { const hr = new Date().getHours(); return hr < 12 ? 0 : hr < 18 ? 1 : 2; }
+function rodadaAtual() { const hr = new Date().getHours(); return hr < VIRA_DIA_H ? 2 : hr < 12 ? 0 : hr < 18 ? 1 : 2; }
 function quizCard() {
   const q = quizDia(HOJE()); const feitas = q.r.filter(x => x.length >= QN).length;
   const ok = q.r.flat().filter(Boolean).length, tot = q.r.flat().length;
