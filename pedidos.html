@@ -16,7 +16,7 @@ import { gerarMenu } from './menu.js';
 const firebaseConfig={apiKey:"AIzaSyDvdDBTN6UUN4-Ep4qqXruFDSNee7IAzfg",authDomain:"talhoes-df836.firebaseapp.com",projectId:"talhoes-df836",storageBucket:"talhoes-df836.firebasestorage.app",messagingSenderId:"1047022702039",appId:"1:1047022702039:web:001cf6a3c028c494ab8f92"};
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 enableMultiTabIndexedDbPersistence(db).catch(()=>{});
-let usuarioAtual=null,perfilAtual={},talhoes=[],pedidos=[],pedidoWIP=null,pedItemAtivo=null,pedMapIniciado=false,pedMap,pedPolMap={},pedSidebarAberta=true,tabAtual='mapa',pedidoEditandoId=null;
+let usuarioAtual=null,perfilAtual={},talhoes=[],pedidos=[],pedidoWIP=null,pedItemAtivo=null,pedMapIniciado=false,pedMap,pedPolMap={},pedSidebarAberta=true,tabAtual='mapa',pedidoEditandoId=null,painelPedMin=false;
 const PED_CORES={formacao:{border:'rgba(96,165,250,.9)',fill:'rgba(37,99,235,.28)'},producao:{border:'rgba(123,198,126,.9)',fill:'rgba(74,140,63,.4)'},reforma:{border:'rgba(220,190,90,.9)',fill:'rgba(201,168,76,.4)'}};
 function normStatus(s){ return ({ativo:'producao',colhido:'producao',plantio:'formacao',novo:'formacao'})[s] || s || 'producao'; }
 onAuthStateChanged(auth,async(user)=>{
@@ -95,8 +95,10 @@ function clicarTalhao(id){
   renderizarPedPoligonos();renderizarItensPedido();
 }
 window.clicarTalhao=clicarTalhao;
+window.togglePainelMin=function(){painelPedMin=!painelPedMin;const p=document.getElementById('painelPedido'),b=document.getElementById('btnMinPed');if(p)p.classList.toggle('min',painelPedMin);if(b){b.textContent=painelPedMin?'▴ Pedido':'▾ Mapa';b.title=painelPedMin?'Voltar ao pedido':'Minimizar para ver o mapa';}if(pedMap)setTimeout(()=>pedMap.invalidateSize(),100);};
+window.mostrarPainelPed=function(){painelPedMin=false;const p=document.getElementById('painelPedido'),b=document.getElementById('btnMinPed');if(p){p.classList.remove('min');p.style.display='flex';}if(b){b.textContent='▾ Mapa';b.title='Minimizar para ver o mapa';}};
 window.togglePedSidebar=function(){pedSidebarAberta=!pedSidebarAberta;const sb=document.getElementById('pedSidebar'),btn=document.getElementById('btnExpandPedSb');if(sb)sb.style.display=pedSidebarAberta?'flex':'none';if(btn)btn.style.display=pedSidebarAberta?'none':'flex';if(pedMap)setTimeout(()=>pedMap.invalidateSize(),100);};
-function iniciarNovoPedido(){if(!isAdmin()){toast('⛔ Sem permissão.');return;}pedidoEditandoId=null;pedidoWIP={itens:[]};adicionarItemPedido();pedItemAtivo=0;document.getElementById('painelTit').textContent='📦 Novo Pedido';document.getElementById('btnSalvarPed').textContent='💾 Salvar Pedido';document.getElementById('painelPedido').style.display='flex';document.getElementById('fabNovoPedido').style.display='none';renderizarItensPedido();}
+function iniciarNovoPedido(){if(!isAdmin()){toast('⛔ Sem permissão.');return;}pedidoEditandoId=null;pedidoWIP={itens:[]};adicionarItemPedido();pedItemAtivo=0;document.getElementById('painelTit').textContent='📦 Novo Pedido';document.getElementById('btnSalvarPed').textContent='💾 Salvar Pedido';mostrarPainelPed();document.getElementById('fabNovoPedido').style.display='none';renderizarItensPedido();}
 // Carrega um pedido existente de volta no painel de planejamento para edição
 window.editarPedido=function(docId){
   if(!isAdmin()){toast('⛔ Sem permissão.');return;}
@@ -113,7 +115,7 @@ window.editarPedido=function(docId){
   pedItemAtivo=0;
   document.getElementById('painelTit').textContent='✏️ Editar Pedido';
   document.getElementById('btnSalvarPed').textContent='💾 Salvar Alterações';
-  document.getElementById('painelPedido').style.display='flex';
+  mostrarPainelPed();
   document.getElementById('fabNovoPedido').style.display='none';
   abrirTab('mapa',document.getElementById('ptab-mapa'));
   renderizarItensPedido();renderizarPedPoligonos();
@@ -246,7 +248,7 @@ window.recuperarRascunhoPed=function(){
   document.getElementById('painelTit').textContent=pedidoEditandoId?'✏️ Editar Pedido':'📦 Novo Pedido';
   document.getElementById('btnSalvarPed').textContent=pedidoEditandoId?'💾 Salvar Alterações':'💾 Salvar Pedido';
   document.getElementById('rascunhoBanner').style.display='none';
-  document.getElementById('painelPedido').style.display='flex';
+  mostrarPainelPed();
   document.getElementById('fabNovoPedido').style.display='none';
   abrirTab('mapa',document.getElementById('ptab-mapa'));
   renderizarItensPedido();
@@ -488,7 +490,12 @@ body{font-family:var(--font-body);background:var(--bg);color:var(--t);height:100
 .leg-item{display:flex;align-items:center;gap:6px;margin-bottom:3px;}
 .leg-cor{width:11px;height:11px;border-radius:2px;flex-shrink:0;}
 .painel-pedido{position:absolute;top:0;right:0;bottom:0;width:290px;background:white;z-index:2000;flex-direction:column;box-shadow:-4px 0 20px rgba(0,0,0,.15);}
-.painel-hdr{background:var(--ve);color:white;padding:11px 14px;flex-shrink:0;}
+.painel-pedido.min{bottom:auto;}
+.painel-pedido.min .painel-scroll,.painel-pedido.min .painel-footer{display:none;}
+.painel-hdr{background:var(--ve);color:white;padding:11px 14px;flex-shrink:0;display:flex;align-items:center;gap:10px;}
+.painel-hdr-txt{min-width:0;flex:1;}
+.painel-min-btn{margin-left:auto;background:rgba(255,255,255,.2);border:none;color:white;border-radius:8px;padding:0 11px;height:32px;flex-shrink:0;cursor:pointer;font-size:.78rem;line-height:1;font-weight:800;font-family:var(--font-display);white-space:nowrap;}
+.painel-min-btn:active{background:rgba(255,255,255,.35);}
 .painel-tit{font-family:var(--font-display);font-weight:800;font-size:1rem;}
 .painel-res{font-size:.68rem;opacity:.7;margin-top:2px;}
 .painel-scroll{flex:1;overflow-y:auto;padding:10px;}
@@ -607,7 +614,7 @@ body{font-family:var(--font-body);background:var(--bg);color:var(--t);height:100
         <div class="leg-item"><div class="leg-cor" style="background:rgba(245,200,66,.55);border:2px solid #f5c842;"></div>Selecionado</div>
       </div>
       <div class="painel-pedido" id="painelPedido" style="display:none;">
-        <div class="painel-hdr"><div class="painel-tit" id="painelTit">📦 Novo Pedido</div><div class="painel-res" id="pedResumo">0 insumos</div></div>
+        <div class="painel-hdr"><div class="painel-hdr-txt"><div class="painel-tit" id="painelTit">📦 Novo Pedido</div><div class="painel-res" id="pedResumo">0 insumos</div></div><button class="painel-min-btn" id="btnMinPed" onclick="togglePainelMin()" title="Minimizar para ver o mapa">▾ Mapa</button></div>
         <div class="painel-scroll"><div style="font-size:.65rem;text-transform:uppercase;letter-spacing:.1em;color:var(--v);font-weight:700;margin-bottom:8px;">Insumos do Pedido</div><div id="itensPedido"></div><button class="btn-add-item" onclick="adicionarItemPedido()">＋ Adicionar outro insumo</button></div>
         <div class="painel-footer">
           <div class="painel-sel-row"><button class="painel-sel-btn" onclick="pedSelTodos()">Selec. todos</button><button class="painel-sel-btn" onclick="pedLimparSel()">Limpar seleção</button></div>
