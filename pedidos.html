@@ -400,10 +400,13 @@ async function exportarImpressaoPedidos(nome){
   const area=document.getElementById('area-impressao');
   if(!window.Capacitor){ setTimeout(()=>window.print(),200); return; }  // navegador: print nítido
   let lib; try{ lib=await carregarHtml2pdf(); }catch(e){ toast('❌ Sem internet para gerar o PDF agora. Tente pelo navegador.'); return; }
-  area.style.cssText='display:block;position:fixed;left:-10000px;top:0;width:794px;background:#fff;';
+  // Container 0x0 com overflow:hidden deixa o relatorio invisivel, mas com left:0
+  // (nao -10000px): assim o html2canvas captura a partir de x=0 e nao corta a esquerda.
+  area.style.cssText='display:block;position:fixed;left:0;top:0;width:0;height:0;overflow:hidden;background:#fff;z-index:-1;';
   try{
     const alvo=area.firstElementChild||area;
-    const blob=await lib().set({margin:[8,8,8,8],image:{type:'jpeg',quality:0.95},html2canvas:{scale:2,backgroundColor:'#ffffff',windowWidth:794},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy']}}).from(alvo).outputPdf('blob');
+    if(alvo!==area){ alvo.style.boxSizing='border-box'; alvo.style.width='794px'; alvo.style.maxWidth='none'; alvo.style.margin='0'; }
+    const blob=await lib().set({margin:[8,8,8,8],image:{type:'jpeg',quality:0.95},html2canvas:{scale:2,backgroundColor:'#ffffff',windowWidth:794,scrollX:0,scrollY:0},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy']}}).from(alvo).outputPdf('blob');
     let feito=false;
     // 1) App: grava em cache e abre o compartilhamento nativo (WhatsApp/e-mail) — caminho confiável.
     const Fs=capPlugin('Filesystem'), Sh=capPlugin('Share');
