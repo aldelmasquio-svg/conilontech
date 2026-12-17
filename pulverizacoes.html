@@ -1297,7 +1297,8 @@ function renderizarProdutosWIP() {
   const travado = !!window.pulvEditandoRealizada;
   const disab = travado ? 'disabled' : '';
   document.getElementById('listaProdutos').innerHTML = window.produtosWIP.map((p,i) => `
-    <div class="prod-row">
+    <div class="prod-row" data-idx="${i}">
+      ${travado?'':`<span class="prod-drag" onpointerdown="pulvDragStart(event,this)" title="Arraste para reordenar">⠿</span>`}
       <input type="text" class="prod-inp" placeholder="Produto / Insumo..." value="${escAttr(p.produto)}"
         oninput="window.produtosWIP[${i}].produto=this.value" ${disab}>
       <input type="text" inputmode="decimal" class="prod-dose-inp" placeholder="Dose/ha" value="${escAttr(p.dose)}"
@@ -1308,6 +1309,41 @@ function renderizarProdutosWIP() {
       ${travado?'':`<button onclick="window.produtosWIP.splice(${i},1);renderizarProdutosWIP()" class="btn-rm-prod">✕</button>`}
     </div>`).join('') || `<div class="vazio-sm">${travado?'(sem produtos)':'Adicione os produtos acima.'}</div>`;
 }
+
+// Arrastar para reordenar os produtos (pointer events: funciona no toque e no mouse)
+window.pulvDragStart = function(e, handle) {
+  if (window.pulvEditandoRealizada) return;
+  const lista = document.getElementById('listaProdutos');
+  const row = handle.closest('.prod-row');
+  if (!lista || !row) return;
+  e.preventDefault();
+  row.classList.add('arrastando');
+  const linhas = () => [...lista.querySelectorAll('.prod-row')];
+  const mover = (ev) => {
+    const y = ev.clientY;
+    let alvo = null;
+    for (const r of linhas()) {
+      if (r === row) continue;
+      const b = r.getBoundingClientRect();
+      if (y < b.top + b.height / 2) { alvo = r; break; }
+    }
+    if (alvo) { if (alvo !== row.nextSibling) lista.insertBefore(row, alvo); }
+    else if (row !== lista.lastElementChild) lista.appendChild(row);
+  };
+  const soltar = () => {
+    document.removeEventListener('pointermove', mover);
+    document.removeEventListener('pointerup', soltar);
+    document.removeEventListener('pointercancel', soltar);
+    row.classList.remove('arrastando');
+    const ordem = linhas().map(r => parseInt(r.dataset.idx, 10));
+    const mudou = ordem.some((v, i) => v !== i);
+    if (mudou) window.produtosWIP = ordem.map(i => window.produtosWIP[i]);
+    renderizarProdutosWIP();
+  };
+  document.addEventListener('pointermove', mover);
+  document.addEventListener('pointerup', soltar);
+  document.addEventListener('pointercancel', soltar);
+};
 
 window.salvarPulverizacao = async function() {
   const editandoId = window.pulvEditandoId;
@@ -1796,6 +1832,9 @@ input:disabled,select:disabled{background:var(--cl);color:var(--c);cursor:not-al
 .campo textarea{resize:none;min-height:60px;}
 .campo-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
 .prod-row{display:flex;gap:6px;align-items:center;margin-bottom:7px;background:var(--cl);border-radius:var(--rs);padding:8px;}
+.prod-row.arrastando{opacity:.55;background:var(--vb);box-shadow:0 4px 14px rgba(0,0,0,.18);}
+.prod-drag{flex-shrink:0;cursor:grab;color:var(--c);font-size:1.05rem;line-height:1;padding:4px 2px;touch-action:none;user-select:none;-webkit-user-select:none;}
+.prod-drag:active{cursor:grabbing;}
 .prod-inp{flex:2;border:1.5px solid var(--cb);border-radius:6px;padding:8px;font-size:.85rem;font-family:var(--font-body);outline:none;min-width:0;}
 .prod-dose-inp{width:70px;border:1.5px solid var(--cb);border-radius:6px;padding:8px;font-size:.85rem;font-family:var(--font-body);outline:none;flex-shrink:0;}
 .prod-und-sel{width:78px;border:1.5px solid var(--cb);border-radius:6px;padding:8px 4px;font-size:.82rem;font-family:var(--font-body);outline:none;-webkit-appearance:none;flex-shrink:0;text-align:center;}
