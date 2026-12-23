@@ -1511,10 +1511,11 @@ function _localizarNoMapa(map, ctrlEl) {
 function initMapaPlano() {
   const cont = document.getElementById('mapaPlanoContainer');
   if (!cont) return;
-  if (window.mapaPlanoMap) {
-    window.mapaPlanoMap.invalidateSize();
-    return;
-  }
+  // Sempre recria o mapa do zero ao abrir. Se o modal foi fechado por um caminho que
+  // nao destruiu o mapa (arrastar a folha / gesto de voltar), reaproveitar o antigo
+  // deixava os poligonos com o destaque da selecao anterior, fora de sincronia com a
+  // lista (que e zerada ao abrir). Destruir e recriar garante estado limpo.
+  if (window.mapaPlanoMap) { try { window.mapaPlanoMap.remove(); } catch(e){} window.mapaPlanoMap = null; window.mapaPlanoLayers = {}; }
   const map = L.map(cont, { zoomControl: true, attributionControl: false });
   L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 20 }).addTo(map);
   window.mapaPlanoMap = map;
