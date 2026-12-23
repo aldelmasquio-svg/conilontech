@@ -1476,6 +1476,38 @@ window.abrirModalMapaPlano = function(dataInicial) {
   requestAnimationFrame(() => initMapaPlano());
 };
 
+// Botão "minha localização" no mapa de planejamento: marca a posição GPS e centraliza.
+function addBotaoLocalizacao(map) {
+  if (typeof L === 'undefined' || !navigator.geolocation) return;
+  const ctrl = L.control({ position: 'topleft' });
+  ctrl.onAdd = function () {
+    const d = L.DomUtil.create('div', 'leaflet-bar loc-ctrl');
+    d.innerHTML = '<a href="#" role="button" title="Minha localização" aria-label="Minha localização">📍</a>';
+    L.DomEvent.disableClickPropagation(d);
+    d.querySelector('a').addEventListener('click', e => { e.preventDefault(); _localizarNoMapa(map, d); });
+    return d;
+  };
+  ctrl.addTo(map);
+}
+function _localizarNoMapa(map, ctrlEl) {
+  const a = ctrlEl && ctrlEl.querySelector('a');
+  if (a) a.classList.add('loc-buscando');
+  navigator.geolocation.getCurrentPosition(pos => {
+    if (a) a.classList.remove('loc-buscando');
+    const { latitude: lat, longitude: lng, accuracy } = pos.coords, ll = [lat, lng];
+    if (map._locMarker) { map._locMarker.setLatLng(ll); map._locAcc.setLatLng(ll).setRadius(accuracy); }
+    else {
+      const icon = L.divIcon({ className: '', html: '<div class="loc-pulse"><div class="loc-dot"></div></div>', iconSize: [20, 20], iconAnchor: [10, 10] });
+      map._locMarker = L.marker(ll, { icon, zIndexOffset: 1000 }).addTo(map);
+      map._locAcc = L.circle(ll, { radius: accuracy, color: '#4285f4', fillColor: '#4285f4', fillOpacity: .1, weight: 1 }).addTo(map);
+    }
+    map.setView(ll, Math.max(map.getZoom(), 16));
+  }, err => {
+    if (a) a.classList.remove('loc-buscando');
+    toast(err.code === 1 ? '📍 Permissão de localização negada.' : '📍 Não foi possível obter a localização.');
+  }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 });
+}
+
 function initMapaPlano() {
   const cont = document.getElementById('mapaPlanoContainer');
   if (!cont) return;
@@ -1486,6 +1518,7 @@ function initMapaPlano() {
   const map = L.map(cont, { zoomControl: true, attributionControl: false });
   L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 20 }).addTo(map);
   window.mapaPlanoMap = map;
+  addBotaoLocalizacao(map);
   window.mapaPlanoLayers = {};
   const bounds = [];
   let semCoord = false;
@@ -1694,6 +1727,11 @@ window.renderizarProdutosWIP=renderizarProdutosWIP;
 <style>
 :root{--v:#1a5c1a;--ve:#0b1c0d;--vb:#e2f0e2;--c:#5a6b48;--cb:#c6c0b0;--cl:#f0ece3;--t:#1a1a1a;--ts:#4b5563;--danger:#ef4444;--s:0 2px 8px rgba(0,0,0,.1);--sf:0 4px 16px rgba(0,0,0,.2);--rad:12px;--rs:8px;--menu-w:260px;}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+.loc-ctrl a{font-size:16px;line-height:30px;text-align:center;}
+.loc-ctrl a.loc-buscando{opacity:.5;}
+.loc-pulse{width:20px;height:20px;display:flex;align-items:center;justify-content:center;position:relative;}
+.loc-dot{width:14px;height:14px;background:#4285f4;border:2.5px solid white;border-radius:50%;box-shadow:0 0 0 rgba(66,133,244,.5);animation:locpulse 2s infinite;}
+@keyframes locpulse{0%{box-shadow:0 0 0 0 rgba(66,133,244,.5);}70%{box-shadow:0 0 0 14px rgba(66,133,244,0);}100%{box-shadow:0 0 0 0 rgba(66,133,244,0);}}
 body{font-family:var(--font-body);background:var(--bg);color:var(--t);min-height:100dvh;display:flex;flex-direction:column;}
 .loading-screen{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;z-index:9000;}
 .spinner{width:36px;height:36px;border:3px solid var(--cb);border-top-color:var(--v);border-radius:50%;animation:spin .8s linear infinite;}
