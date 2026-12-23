@@ -91,15 +91,25 @@ onAuthStateChanged(auth, async (user) => {
 function nivelAcesso(mod) { return nivelDoPerfil(perfilAtual, mod); }
 function isAdmin() { return nivelAcesso('pulverizacao') === 'admin'; }
 function podeConfirmar() { return ['admin','gerente','encarregado','operador'].includes(nivelAcesso('pulverizacao')); }
+// Restricao por fazenda (Admin -> acesso por fazenda -> Pulverizacao). Admin ve tudo;
+// quem nao tem nenhuma fazenda marcada tambem ve tudo (comportamento padrao).
+function fazendaPermitida(nomeFazenda) {
+  if (isAdmin()) return true;
+  const permitidas = perfilAtual.fazendasModulo?.pulverizacao;
+  if (!permitidas || permitidas.length === 0) return true;
+  return permitidas.includes(nomeFazenda);
+}
 
 
 function iniciarListeners() {
   onSnapshot(collection(db, 'talhoes'), snap => {
-    talhoes = snap.docs.map(d => ({_docId:d.id,...d.data()}));
+    talhoes = snap.docs.map(d => ({_docId:d.id,...d.data()}))
+      .filter(t => fazendaPermitida(t.fazenda || 'Sem fazenda'));
     atualizarSelectTalhoes();
   });
   onSnapshot(collection(db, 'pulverizacoes'), snap => {
     pulverizacoes = snap.docs.map(d => ({_docId:d.id,...d.data()}))
+      .filter(p => fazendaPermitida(p.fazenda || 'Sem fazenda'))
       .sort((a,b) => (a.data||'').localeCompare(b.data||''));
     renderizar();
   });
@@ -1355,6 +1365,7 @@ window.salvarPulverizacao = async function() {
   const prods = window.produtosWIP.filter(p => p.produto.trim());
   if (!prods.length) { toast('⚠️ Adicione ao menos um produto.'); return; }
   const talhao = talhoes.find(t => t.id === talhaoId);
+  if (!talhao || !fazendaPermitida(talhao.fazenda || 'Sem fazenda')) { toast('⛔ Sem acesso a essa fazenda.'); return; }
   const ehDrone = modo === 'Drone';
   const drone = ehDrone ? document.getElementById('fDrone').value : '';
   let paramsDrone = null;
