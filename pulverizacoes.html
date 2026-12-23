@@ -1554,15 +1554,19 @@ function initMapaPlano() {
     latlngs.forEach(ll => bounds.push(ll));
   });
   document.getElementById('mpSemCoord').style.display = semCoord ? 'block' : 'none';
-  // maxZoom evita o "Map data not yet available" (sem imagem do Esri em zoom muito alto
-  // sobre um talhão pequeno). invalidateSize corrige o tamanho após o modal terminar de abrir.
-  if (bounds.length) map.fitBounds(bounds, { padding: [10, 10], maxZoom: 16 });
-  else map.setView([-18.7166, -40.4000], 13);
-  setTimeout(() => {
-    if (!window.mapaPlanoMap) return;
-    window.mapaPlanoMap.invalidateSize();
-    if (bounds.length) window.mapaPlanoMap.fitBounds(bounds, { padding: [10, 10], maxZoom: 16 });
-  }, 250);
+  // O modal abre com uma animacao de ~300ms (a folha desliza). Se o fitBounds roda antes
+  // do container ter o tamanho final, o mapa cai numa posicao/zoom errados e sobra faixa
+  // cinza. Por isso reaplicamos invalidateSize + fitBounds algumas vezes durante e depois
+  // da animacao; maxZoom evita o "Map data not yet available" em talhao pequeno.
+  window.mapaPlanoBounds = bounds.length ? bounds : null;
+  const ajustarMapaPlano = () => {
+    const m = window.mapaPlanoMap; if (!m) return;
+    m.invalidateSize();
+    if (window.mapaPlanoBounds) { try { m.fitBounds(window.mapaPlanoBounds, { padding: [10, 10], maxZoom: 16 }); } catch(e){} }
+    else m.setView([-18.7166, -40.4000], 13);
+  };
+  ajustarMapaPlano();
+  [80, 220, 380, 600].forEach(ms => setTimeout(ajustarMapaPlano, ms));
 }
 
 window.mpToggleTalhao = function(talhaoId) {
